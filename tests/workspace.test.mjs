@@ -8,11 +8,11 @@ const db = {
   async sql(parts,...values) {
     const query = parts.join('?');
     if (query.includes('INSERT INTO studio_members')) {
-      const [id,email,role] = values;
+      const [id,email,role,displayName] = values;
       const existing = members.find(m=>m.id===id);
-      if (!existing || existing.role !== role) {
-        if (existing) existing.role = role;
-        else members.push({id,email,role});
+      if (!existing || existing.role !== role || existing.displayName !== displayName) {
+        if (existing) Object.assign(existing,{role,displayName});
+        else members.push({id,role,displayName});
         record.revision++;
       }
       return [];
@@ -37,7 +37,7 @@ const put = library => write('PUT',{revision:record.revision,library});
 const role = (id,role) => write('PATCH',{id,role,revision:record.revision});
 const story = library => library.rundowns[0].data.stories[0];
 const editor = {roles:['admin'],id:'editor',email:'editor@example.org'};
-const student = {userMetadata:{roles:['admin']},id:'writer',email:'writer@example.org'};
+const student = {userMetadata:{roles:['admin'],full_name:'  Jordan Lee  '},id:'writer',email:'writer@example.org'};
 const other = {id:'other',email:'other@example.org'};
 assert.equal((await get()).status,401);
 account = editor;
@@ -63,6 +63,15 @@ account = other;
 assert.equal((await (await get()).json()).access.role,'student');
 assert.equal((await put(draft)).status,403);
 account = editor;
+const roster = (await (await get()).json()).access.members;
+assert.equal(roster.find(m=>m.id===student.id).displayName,'Jordan Lee');
+assert.equal(roster.find(m=>m.id===other.id).displayName,null);
+assert.equal(roster.some(m=>m.email),false);
+student.userMetadata.full_name = 'Jordan Smith';
+account = student;
+await get();
+account = editor;
+assert.equal((await (await get()).json()).access.members.find(m=>m.id===student.id).displayName,'Jordan Smith');
 story(library).assigneeId = editor.id;
 assert.equal((await put(library)).status,200);
 assert.equal(story(record.library).assigneeId,editor.id);
