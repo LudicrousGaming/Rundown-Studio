@@ -116,6 +116,15 @@ html[data-theme="light"] #rowMenu select[data-workflow-status]{
 span[data-workflow-status]{display:inline-block;font-size:12px;line-height:1.3;max-width:100%}
 select[data-workflow-status] option{background:#fff;color:#172438}
 #liveQueue .statusStack{display:grid;justify-items:start;gap:5px}
+
+/* V1.9.1 UI: block separators and column resizing */
+.block-divider td{padding:0;height:12px;background:transparent!important;border:0;border-top:3px solid #71839b!important;opacity:.9}
+.block-divider td span{display:block;font-size:10px;letter-spacing:.08em;color:#8494a9;padding:3px 8px 0;text-transform:uppercase}
+.col-resizer{position:absolute;right:-3px;top:4px;bottom:4px;width:6px;cursor:col-resize;border-radius:4px;background:transparent}
+.col-resizer:hover,.col-resizer.dragging{background:#5b8de5}
+#thead th{position:sticky}
+.column-guide{border-left:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+html[data-theme="light"] #studio .block-divider td{border-top-color:#71839b!important}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -185,7 +194,7 @@ select[data-workflow-status] option{background:#fff;color:#172438}
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.9.0</strong></p>
+    <p>Version <strong>V1.9.1</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -747,6 +756,96 @@ function renderRows() {
     }
     tr.append(wf);
     for(let [key,label,width] of fields){let td=document.createElement('td'),inp=document.createElement('input');td.style.minWidth=width+'px';inp.value=s[key]??'';inp.readOnly=!canWrite(s)||(!isAdmin()&&key==='actual');inp.setAttribute('aria-label',label+' '+s.page);inp.oninput=()=>{s[key]=inp.value;timing();if(s.id===selected)$('editorTitle').textContent=s.page+' · '+s.slug;sync()};inp.onkeydown=e=>{if(e.key==='Enter')selectStory(s.id)};td.append(inp);tr.append(td)}for(let k of ['front','back']){let td=document.createElement('td');td.className='time '+k;tr.append(td)}tr.ondblclick=e=>{if(!e.target.closest('button,select'))selectStory(s.id)};$('rows').append(tr)}timing()}
+
+function setupResizableRundownColumns(){
+  const table=document.querySelector('#editView .tablewrap table');
+  const head=document.querySelector('#thead tr');
+  if(!table||!head)return;
+  let group=document.getElementById('rundownColumnWidths');
+  if(!group){group=document.createElement('colgroup');group.id='rundownColumnWidths';table.insertBefore(group,table.firstChild)}
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem('rundown-column-widths-v1')||'{}')||{}}catch{}
+  const meta=[['controls','Controls',190],['status','Status',150],...fields.map(x=>[x[0],x[1],Math.max(x[2],x[1].length*8+28)]),['front','Front Time',95],['back','Back Time',95]];
+  group.replaceChildren();
+  head.querySelectorAll('th').forEach(th=>{th.style.position='sticky'});
+  [...head.children].forEach((th,i)=>{
+    const item=meta[i];
+    if(!item)return;
+    const [key,label,min]=item;
+    const col=document.createElement('col');
+    const width=Math.max(min,Number(saved[key])||min);
+    col.dataset.key=key;
+    col.style.width=width+'px';
+    col.style.minWidth=min+'px';
+    group.append(col);
+    th.dataset.columnKey=key;
+    th.style.minWidth=min+'px';
+    th.style.position='sticky';
+    if(!th.querySelector('.col-resizer')){
+      const handle=document.createElement('span');
+      handle.className='col-resizer';
+      handle.title='Drag to resize '+label;
+      handle.onpointerdown=e=>{
+        e.preventDefault();
+        handle.classList.add('dragging');
+        handle.setPointerCapture(e.pointerId);
+        const start=e.clientX;
+        const startWidth=col.getBoundingClientRect().width;
+        const move=ev=>{
+          const next=Math.max(min,startWidth+ev.clientX-start);
+          col.style.width=next+'px';
+          saved[key]=Math.round(next);
+          try{localStorage.setItem('rundown-column-widths-v1',JSON.stringify(saved))}catch{}
+        };
+        const stop=()=>{
+          handle.classList.remove('dragging');
+          handle.removeEventListener('pointermove',move);
+          handle.removeEventListener('pointerup',stop);
+        };
+        handle.addEventListener('pointermove',move);
+        handle.addEventListener('pointerup',stop);
+      };
+      th.append(handle);
+    }
+  });
+  table.style.tableLayout='fixed';
+}
+function addRundownBlockDividers(){
+  const rows=document.getElementById('rows');
+  let previous='';
+  for(const story of state.stories){
+    const row=document.getElementById('r-'+story.id);
+    if(!row)continue;
+    const block=(String(story.page||'').match(/^[A-Za-z]+/)||[''])[0].toUpperCase();
+    if(previous&&block&&block!==previous){
+      const divider=document.createElement('tr');
+      divider.className='block-divider';
+      const cell=document.createElement('td');
+      cell.colSpan=fields.length+4;
+      const label=document.createElement('span');
+      label.textContent=block+' BLOCK';
+      cell.append(label);
+      divider.append(cell);
+      rows.insertBefore(divider,row);
+    }
+    previous=block;
+  }
+}
+function addRundownColumnGuides(){
+  document.querySelectorAll('#editView tr').forEach(row=>{
+    [...row.children].forEach((cell,index)=>{
+      if(index>0)cell.classList.add('column-guide');
+    });
+  });
+}
+const baseRundownRenderRows=renderRows;
+renderRows=function(){
+  baseRundownRenderRows();
+  addRundownBlockDividers();
+  addRundownColumnGuides();
+};
+setTimeout(()=>{setupResizableRundownColumns();renderRows()},0);
+
 function move(i,d){
   if (!isAdmin() || !canWrite(state.stories[i])) return;
   const destination = i+d;
