@@ -21,10 +21,9 @@ button:disabled {opacity:.6}
 <h1>Rundown Studio</h1>
 <form id="account" method="post">
 <label id="address">Email<input name="email" type="email" autocomplete="username" required></label>
-<label id="invitation" hidden>Invitation link<input name="link" type="password" autocomplete="off" disabled></label>
 <label id="secret">Password<input name="password" type="password" autocomplete="current-password" required></label>
 <button id="submit" disabled>Sign in</button>
-<button id="switch" type="button" disabled>I have an invitation</button>
+<button id="switch" type="button" hidden>Back to sign in</button>
 </form>
 <p role="status" id="status">Loading account service…</p>
 </main>
