@@ -35,13 +35,26 @@ function validLibrary(value) {
       show.anchors.every(a => typeof a?.cue === 'string' && typeof a.name === 'string') &&
       validList(show.stories, s =>
         (s.locked === undefined || typeof s.locked === 'boolean') &&
-        (s.assigneeId === undefined || s.assigneeId === null || typeof s.assigneeId === 'string') &&
+        validAssignees(s) &&
         ['page','slug','script','actual','est'].every(key => typeof s[key] === 'string') &&
         [...writingFields].every(key => s[key] === undefined || typeof s[key] === 'string') &&
         (!s.workflow || (typeof s.workflow.status === 'string' && typeof s.workflow.notes === 'string' &&
           s.workflow.checks && typeof s.workflow.checks === 'object'))) &&
       (!show.production || ['completed','skipped'].every(key => Array.isArray(show.production[key])));
   });
+}
+
+function validAssignees(story) {
+  const ids = story.assigneeIds;
+  if (ids === undefined) {
+    return story.assigneeId == null || typeof story.assigneeId === 'string';
+  }
+  return story.assigneeId == null && Array.isArray(ids) &&
+    ids.every(id => typeof id === 'string' && id.length > 0) && new Set(ids).size === ids.length;
+}
+
+function assignees(story) {
+  return story?.assigneeIds ?? (story?.assigneeId ? [story.assigneeId] : []);
 }
 
 const writingFields = new Set([
@@ -74,9 +87,10 @@ function permitted(before, after, member, members) {
         !equal(old.data.stories.map(s=>s.id),show.data.stories.map(s=>s.id)))) return false;
     for (const story of show.data.stories) {
       const previous = old?.data.stories.find(s=>s.id===story.id);
-      if (story.assigneeId && story.assigneeId !== previous?.assigneeId && !eligibleWriters.has(story.assigneeId)) return false;
+      const assigned = assignees(story);
+      if (!equal(assigned,assignees(previous)) && assigned.some(id=>!eligibleWriters.has(id))) return false;
       if (!admin && !equal(previous,story)) {
-        if (!previous || previous.locked || previous.assigneeId !== member.id ||
+        if (!previous || previous.locked || !assignees(previous).includes(member.id) ||
             !sameExcept(previous,story,writingFields)) return false;
       }
     }

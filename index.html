@@ -87,7 +87,7 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 #rows td:first-child,#thead th:first-child{min-width:176px;width:176px;padding:6px}
 #rows td:first-child button{padding:4px 6px;margin-right:2px}
 #rows .storyAccess{gap:4px;flex-wrap:nowrap;margin-top:4px}
-#rows .storyAccess select{width:132px;min-width:0;padding:4px;font-size:12px}
+#rows .storyAccess .assignWriters{width:132px;min-width:0;padding:4px;font-size:12px}
 #rows .storyAccess button{margin:0;padding:3px 5px}
 #studio .menuRows #rows td:first-child,#studio .menuRows #thead th:first-child{min-width:82px;width:82px}
 #rowMenu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;color:inherit;padding:12px}
@@ -125,6 +125,16 @@ select[data-workflow-status] option{background:#fff;color:#172438}
 #thead th{position:sticky}
 .column-guide{border-left:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 html[data-theme="light"] #studio .block-divider td{border-top-color:#71839b!important}
+#writerPicker{width:min(420px,94vw);max-height:90dvh;color:inherit;overflow:auto}
+#writerTitle{font-size:18px;overflow-wrap:anywhere}
+#writerSearch{width:100%;padding:8px;border-radius:5px}
+#writerList{max-height:42dvh;overflow:auto;margin-top:12px}
+#writerList label{display:flex;align-items:center;gap:10px;padding:9px 4px;margin:0;cursor:pointer;overflow-wrap:anywhere}
+#writerList label[hidden]{display:none}
+#writerList input{width:18px;height:18px;flex-shrink:0}
+#writerPicker::backdrop{background:#060b14aa}
+html[data-theme="light"] #writerPicker,html[data-theme="light"] #writerPicker :is(input,button){color:#172438;background:#fff;border-color:#bcc9da}
+.storyAccess .assignWriters{text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -245,7 +255,18 @@ html[data-theme="light"] #studio .block-divider td{border-top-color:#71839b!impo
   <h2 id="editorTitle">Select a story</h2>
   <small id="editorAccess"></small>
   <button id="closeEditor">Back to rundown</button>
-</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="rowMenu" class="panel" aria-labelledby="rowMenuTitle">
+</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="writerPicker" class="panel" aria-labelledby="writerTitle">
+  <h2 id="writerTitle"></h2>
+  <input id="writerSearch" type="search" placeholder="Search writers…" aria-label="Search writers">
+  <div id="writerList"></div>
+  <p id="writerCount" role="status"></p>
+  <p id="writerMessage" role="alert"></p>
+  <div class="libraryActions">
+    <button id="cancelWriters">Cancel</button>
+    <button id="saveWriters" class="primary">Save assignments</button>
+  </div>
+</dialog>
+<dialog id="rowMenu" class="panel" aria-labelledby="rowMenuTitle">
   <div class="libtop">
     <strong id="rowMenuTitle"></strong>
     <button id="dismissRowMenu" aria-label="Close row controls">×</button>
@@ -259,7 +280,7 @@ let account = {id:null,role:'student',members:[]};
 let accessChanged = false;
 let sharedReady = false;
 const isAdmin = () => account.role === 'admin';
-const canWrite = story => !!story && !story.locked && (isAdmin() || story.assigneeId === account.id && !!account.id);
+const canWrite = story => !!story && !story.locked && (isAdmin() || !!account.id && assignees(story).includes(account.id));
 
 function updateAccess(next) {
   if (!next || isPrompt) return;
@@ -278,31 +299,91 @@ function updateAccess(next) {
   if (!isAdmin()) $('anchorPanel').classList.add('hidden');
 }
 
+function assignees(story) {
+  return story.assigneeIds ?? (story.assigneeId ? [story.assigneeId] : []);
+}
+
+function sameAssignments(a,b) {
+  const first = assignees(a), second = assignees(b);
+  return first.length === second.length && first.every(id=>second.includes(id));
+}
+
+function writerLabel(member) {
+  const name = member.displayName || 'Unnamed writer';
+  const duplicate = account.members.some(other=>other.id!==member.id && other.displayName===member.displayName);
+  return duplicate || !member.displayName ? name+' · '+member.id.slice(-6) : name;
+}
+
+function chooseWriters(story) {
+  if (!isAdmin() || story.locked) return;
+  if ($('rowMenu').open) $('rowMenu').close();
+  const dialog = $('writerPicker');
+  const list = $('writerList');
+  const selectedIds = new Set(assignees(story));
+  const showId = library.active;
+  const title = story.page+' · '+story.slug;
+  $('writerTitle').textContent = 'Assign writers — '+title;
+  $('writerSearch').value = '';
+  $('writerMessage').textContent = '';
+  list.replaceChildren();
+  const count = () => {
+    $('writerCount').textContent = selectedIds.size+' selected';
+  };
+  for (const member of account.members) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = selectedIds.has(member.id);
+    input.onchange = () => {
+      if (input.checked) selectedIds.add(member.id);
+      else selectedIds.delete(member.id);
+      count();
+    };
+    label.append(input,document.createTextNode(writerLabel(member)));
+    list.append(label);
+  }
+  $('writerSearch').oninput = () => {
+    const search = $('writerSearch').value.trim().toLowerCase();
+    for (const label of list.children) label.hidden = !label.textContent.toLowerCase().includes(search);
+  };
+  $('cancelWriters').onclick = () => dialog.close();
+  $('saveWriters').onclick = () => {
+    const current = state.stories.find(item=>item.id===story.id);
+    if (!isAdmin() || library.active!==showId || !current || current.locked || !sameAssignments(story,current)) {
+      $('writerMessage').textContent = 'This story or its assignments changed. Close and reopen the writer list.';
+      return;
+    }
+    const ids = account.members.filter(member=>selectedIds.has(member.id)).map(member=>member.id);
+    if (ids.length !== selectedIds.size) {
+      $('writerMessage').textContent = 'The writer list changed. Close and reopen it.';
+      return;
+    }
+    dialog.close();
+    if (sameAssignments(current,{assigneeIds:ids})) return;
+    delete current.assigneeId;
+    current.assigneeIds = ids;
+    sync();
+    renderRows();
+    $('r-'+current.id)?.querySelector('.assignWriters')?.focus({preventScroll:true});
+  };
+  count();
+  dialog.showModal();
+  $('writerSearch').focus();
+}
+
 function storyAccess(story, inMenu = false) {
   const box = document.createElement('div');
   box.className = 'storyAccess';
   if (isAdmin()) {
-    const select = document.createElement('select');
-    select.setAttribute('aria-label','Assign writer for '+story.page);
-    const empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = 'Unassigned';
-    select.append(empty);
-    for (const member of account.members) {
-      const option = document.createElement('option');
-      option.value = member.id;
-      const name = member.displayName || 'Unnamed writer';
-      const duplicate = account.members.some(other => other.id !== member.id && other.displayName === member.displayName);
-      option.textContent = duplicate || !member.displayName ? name+' · '+member.id.slice(-6) : name;
-      select.append(option);
-    }
-    select.value = story.assigneeId || '';
-    select.disabled = !!story.locked;
-    select.onchange = () => {
-      story.assigneeId = select.value || null;
-      sync();
-      renderRows();
-    };
+    const ids = assignees(story);
+    const names = account.members.filter(member=>ids.includes(member.id)).map(writerLabel);
+    const summary = ids.length === 0 ? 'Unassigned' : ids.length === 1
+      ? names[0] || '1 writer' : ids.length+' writers';
+    const assign = libButton(summary,()=>chooseWriters(story));
+    assign.className = 'assignWriters';
+    assign.title = names.join(', ') || 'Assign writers';
+    assign.setAttribute('aria-label','Assign writers for '+story.page+': '+(names.join(', ') || summary));
+    assign.disabled = !!story.locked;
     const label = story.locked ? 'Unlock' : 'Lock';
     const lock = libButton(inMenu ? label : story.locked ? '🔒' : '🔓',()=>{
       story.locked = !story.locked;
@@ -312,7 +393,7 @@ function storyAccess(story, inMenu = false) {
     });
     lock.title = label+' story';
     lock.setAttribute('aria-label',label+' '+story.page);
-    box.append(select,lock);
+    box.append(assign,lock);
   } else {
     box.textContent = story.locked ? 'Locked' : canWrite(story) ? 'Assigned to you' : 'Read only';
   }
@@ -360,7 +441,7 @@ for(let r of library.rundowns.filter(r=>search
   : (r.folder||null)===folderView)){let current=r.id===library.active;row('▤ '+(r.data.name||'Untitled rundown'),(search?(folderLabel(r.folder)||'Library root')+' · ':'')+(current?(state.production?.running?'ON AIR · ':'OPEN · '):'')+r.data.stories.length+' stories · '+new Date(r.updated||Date.now()).toLocaleDateString(),()=>openLibraryShow(r.id,'edit'),[
 libButton('Edit',()=>openLibraryShow(r.id,'edit')),
 libButton('Production',()=>openLibraryShow(r.id,'live')),
-libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual="";delete s.locked;delete s.assigneeId});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(r.data.stories.some(s=>s.locked)){alert('Unlock all stories before deleting this rundown.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
+libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual="";delete s.locked;delete s.assigneeId;delete s.assigneeIds});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(r.data.stories.some(s=>s.locked)){alert('Unlock all stories before deleting this rundown.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
 function setupLibrary(){
   if (legacyLibrary) {
     $('localBackup').hidden = false;
@@ -494,7 +575,7 @@ function refreshEditor(old, sameShow) {
   const editing = focus?.matches('input,textarea,select,[contenteditable=true]');
   const story = getStory();
   const previous = old.stories.find(s=>s.id===selected);
-  if (!editing || !sameShow || !story || !previous || canWrite(story) !== canWrite(previous) || old.stories.some(item=>{const next=state.stories.find(s=>s.id===item.id);return !next || next.locked!==item.locked || next.assigneeId!==item.assigneeId;})) {
+  if (!editing || !sameShow || !story || !previous || canWrite(story) !== canWrite(previous) || old.stories.some(item=>{const next=state.stories.find(s=>s.id===item.id);return !next || next.locked!==item.locked || !sameAssignments(next,item);})) {
     render();
     return;
   }

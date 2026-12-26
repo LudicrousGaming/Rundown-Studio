@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const part = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-const code = part('function storyAccess(', 'function rejectedEdit(') +
-  part('const rowControlKey', 'function move(i,d)') +
+const code = part('function assignees(', 'function rejectedEdit(') +
+  part('const rowControlKey', 'function setupResizableRundownColumns()') +
   part('const defaultStatusColors', 'const checkNames');
 function element(tag='div') {
   return {tag,children:[],style:{setProperty(k,v){this[k]=v}},dataset:{},classList:{toggle(){}},setAttribute(){},
@@ -21,11 +21,12 @@ $('rowMoveMode').value = 'arrows';
 $('rowControls').value = 'fixed';
 let saved = {};
 const storage = {getItem:key=>saved[key],setItem:(key,value)=>saved[key]=value};
-const story={id:'a',page:'A1',slug:'Open',locked:false};
+const story={id:'a',page:'A1',slug:'Open',locked:false,assigneeId:'a'};
 const account={id:'a',role:'admin',members:[{id:'a',displayName:'Alex'},{id:'b',displayName:null}]};
 const state={stories:[story]};
-const controls = new Function('$','document','window','localStorage','account','state','isAdmin','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor',code+';return {renderRows,openRowMenu}')(
-  $,{createElement:element},{innerWidth:800,innerHeight:600},storage,account,state,
+const library={active:'show'};
+const controls = new Function('$','document','window','localStorage','account','state','library','isAdmin','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor',code+';return {renderRows,openRowMenu}')(
+  $,{createElement:element,createTextNode:text=>({textContent:text})},{innerWidth:800,innerHeight:600},storage,account,state,library,
   ()=>account.role==='admin',s=>!s.locked && account.role==='admin',
   (text,fn)=>({...element('button'),textContent:text,onclick:fn}),
   parent=>parent.append({...element('button'),textContent:'⠿'}),()=>({status:'Writing'}),[],null,()=>{},()=>{},()=>{}
@@ -33,8 +34,23 @@ const controls = new Function('$','document','window','localStorage','account','
 const row = ()=>$('rows').children[0];
 const actions = ()=>row().children[0].children;
 controls.renderRows();
-assert.equal(actions().at(-1).children[0].children[1].textContent,'Alex');
-assert.match(actions().at(-1).children[0].children[2].textContent,/Unnamed writer/);
+assert.equal(actions().at(-1).children[0].textContent,'Alex');
+actions().at(-1).children[0].onclick();
+const choices = $('writerList').children;
+assert.equal(choices[0].children[0].checked,true);
+assert.match(choices[1].children[1].textContent,/Unnamed writer/);
+choices[1].children[0].checked=true;
+choices[1].children[0].onchange();
+$('cancelWriters').onclick();
+assert.equal(story.assigneeId,'a');
+actions().at(-1).children[0].onclick();
+const second = $('writerList').children[1].children[0];
+second.checked=true;
+second.onchange();
+$('saveWriters').onclick();
+assert.deepEqual(story.assigneeIds,['a','b']);
+assert.equal(story.assigneeId,undefined);
+assert.equal(actions().at(-1).children[0].textContent,'2 writers');
 assert.equal(actions().at(-1).children[1].textContent,'🔓');
 $('rowControls').value='menu';
 $('rowControls').onchange();
