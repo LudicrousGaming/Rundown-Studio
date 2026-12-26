@@ -26,9 +26,9 @@ const account={id:'a',role:'admin',members:[{id:'a',displayName:'Alex'},{id:'b',
 const state={stories:[story]};
 const library={active:'show'};
 let opened;
-const controls = new Function('$','document','window','localStorage','account','state','library','isAdmin','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor','selectStory',code+';return {renderRows,openRowMenu}')(
+const controls = new Function('$','document','window','localStorage','account','state','library','canEdit','canProduce','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor','selectStory',code+';return {renderRows,openRowMenu}')(
   $,{createElement:element,createTextNode:text=>({textContent:text})},{innerWidth:800,innerHeight:600},storage,account,state,library,
-  ()=>account.role==='admin',s=>!s.locked && account.role==='admin',
+  ()=>account.role!=='student',()=>['producer','admin'].includes(account.role),s=>!s.locked && account.role!=='student',
   (text,fn)=>({...element('button'),textContent:text,onclick:fn}),
   parent=>parent.append({...element('button'),textContent:'⠿'}),()=>({status:'Writing'}),[['page','Page',75],['slug','Story Slug',190]],null,()=>{},()=>{},()=>{},id=>opened=id
 );
@@ -79,6 +79,20 @@ assert.deepEqual(actions().map(x=>x.textContent),['✎']);
 row().onkeydown({key:'F10',shiftKey:true,preventDefault(){}});
 assert.equal($('rowMenuActions').children.at(-2).children[1].textContent,'Unlock');
 assert.equal($('rowMenuActions').children.at(-2).children[0].disabled,true);
+$('rowMenu').close();
+story.locked=false;
+account.role='editor';
+controls.renderRows();
+assert.deepEqual(actions().map(x=>x.textContent),['✎']);
+row().oncontextmenu({preventDefault(){}});
+assert.equal($('rowMenuActions').children.at(-2).children[0].disabled,false);
+assert.equal($('rowMenuActions').children.at(-1).children[0].disabled,false);
+assert.equal($('rowMenuActions').children.some(x=>x.textContent==='Delete story'),false);
+account.role='producer';
+controls.renderRows();
+assert.deepEqual(actions().map(x=>x.textContent),['⠿','✎']);
+row().oncontextmenu({preventDefault(){}});
+assert.equal($('rowMenuActions').children.some(x=>x.textContent==='Delete story'),true);
 account.role='student';
 controls.renderRows();
 row().oncontextmenu({preventDefault(){}});

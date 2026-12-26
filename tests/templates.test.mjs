@@ -19,10 +19,10 @@ const element = () => ({children:[],append(...items){this.children.push(...items
 const $ = key=>elements[key]??=element();
 let published=0,opened,view;
 const api = new Function('uid','make','fields','normalizeAnchors','defaultAnchors','safeHTML','library','state',
-  'isAdmin','persistLibrary','document','$','libButton','prompt','confirm','folderView','saveLibraryUI','activateRundown','showView',
+  'isAdmin','canProduce','persistLibrary','document','$','libButton','prompt','confirm','folderView','saveLibraryUI','activateRundown','showView',
   code+';setupTemplates();return {templateData,readPreset,instantiateTemplate,openNewRundown,savePreset}')(
   uid,make,fields,anchors=>structuredClone(anchors||[]),()=>[],text=>text.replace(/<script>.*?<\/script>/g,''),
-  library,state,()=>true,()=>published++,{createElement:element},$,(text,onclick)=>({text,onclick}),()=> 'Renamed',()=>true,
+  library,state,()=>true,()=>true,()=>published++,{createElement:element},$,(text,onclick)=>({text,onclick}),()=> 'Renamed',()=>true,
   'news',()=>published++,id=>{library.active=opened=id},v=>view=v);
 const submit = id=>$(id).onsubmit({preventDefault(){}});
 const sample = JSON.parse(readFileSync(new URL('../examples/evening-newscast.json',import.meta.url),'utf8'));

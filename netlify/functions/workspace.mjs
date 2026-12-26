@@ -88,24 +88,47 @@ function sameExcept(a,b,allowed) {
     allowed.has(key) || (Object.hasOwn(a,key) === Object.hasOwn(b,key) && equal(a[key],b[key])));
 }
 
+const roleOrder = ['student','editor','producer','admin'];
+function highestRole(roles) {
+  if (!Array.isArray(roles)) return 'student';
+  return roleOrder.slice().reverse().find(role=>roles.includes(role)) || 'student';
+}
+
+function maySubmitForReview(before,after) {
+  if (equal(before,after)) return true;
+  if (before?.status === 'Approved' || after?.status !== 'Needs review') return false;
+  const initial = before ?? {status:'Not started',notes:'',checks:{script:false,graphics:false,video:false}};
+  return sameExcept(initial,after,new Set(['status']));
+}
+
 function permitted(before, after, member, members) {
+  const level = roleOrder.indexOf(member.role);
+  const editor = level >= roleOrder.indexOf('editor');
+  const producer = level >= roleOrder.indexOf('producer');
   const admin = member.role === 'admin';
   const eligibleWriters = new Set(members.map(m=>m.id));
-  if (!admin && (!equal(before.templates ?? [],after.templates ?? []) ||
-      !equal(before.folders,after.folders) ||
-      !equal(before.rundowns.map(r=>r.id),after.rundowns.map(r=>r.id)))) return false;
+  if (!admin) {
+    if (!equal(before.templates ?? [],after.templates ?? []) || !equal(before.folders,after.folders)) return false;
+    if (before.rundowns.some(old=>!after.rundowns.some(show=>show.id===old.id))) return false;
+    if (!producer && !equal(before.rundowns.map(r=>r.id),after.rundowns.map(r=>r.id))) return false;
+  }
   for (const show of after.rundowns) {
     const old = before.rundowns.find(r=>r.id===show.id);
-    if (!admin && (!old || !sameExcept(old,show,new Set(['data','updated'])) ||
+    if (!producer && (!old || !sameExcept(old,show,new Set(['data','updated'])) ||
         !sameExcept(old.data,show.data,new Set(['stories'])) ||
         !equal(old.data.stories.map(s=>s.id),show.data.stories.map(s=>s.id)))) return false;
+    if (producer && !admin && old && !sameExcept(old,show,new Set(['data','updated']))) return false;
     for (const story of show.data.stories) {
       const previous = old?.data.stories.find(s=>s.id===story.id);
       const assigned = assignees(story);
       if (!equal(assigned,assignees(previous)) && assigned.some(id=>!eligibleWriters.has(id))) return false;
-      if (!admin && !equal(previous,story)) {
-        if (!previous || previous.locked || !assignees(previous).includes(member.id) ||
-            !sameExcept(previous,story,writingFields)) return false;
+      if (equal(previous,story) || producer) continue;
+      if (!previous) return false;
+      if (editor) {
+        if (!sameExcept(previous,story,editorFields)) return false;
+      } else if (previous.locked || !assignees(previous).includes(member.id) ||
+          !sameExcept(previous,story,studentFields) || !maySubmitForReview(previous.workflow,story.workflow)) {
+        return false;
       }
     }
   }
@@ -114,12 +137,16 @@ function permitted(before, after, member, members) {
     for (const story of show.data.stories) {
       if (!story.locked) continue;
       const updated = next?.data.stories.find(s=>s.id===story.id);
-      // A locked story must be unlocked in its own save before editing or deleting it.
-      if (!updated || !sameExcept(story,updated,new Set(['locked','actual']))) return false;
+      // Unlock in a separate save. Live production can still record actuals.
+      if (!updated || !sameExcept(story,updated,lockedFields)) return false;
     }
   }
   return true;
 }
+
+const studentFields = new Set([...writingFields,'workflow']);
+const editorFields = new Set([...studentFields,'assigneeId','assigneeIds','locked']);
+const lockedFields = new Set(['locked','actual']);
 
 export default async function workspace(request) {
   const user = await getUser();
@@ -129,7 +156,7 @@ export default async function workspace(request) {
     typeof value === 'string' && value.trim() && !value.includes('@'));
   const displayName = name?.trim().slice(0,100) || null;
   // Only verified Identity claims authorize writes. The roster is for writer selection.
-  const role = Array.isArray(user.roles) && user.roles.includes('admin') ? 'admin' : 'student';
+  const role = highestRole(user.roles);
   if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
   if (request.method === 'PUT') verifyRequestOrigin(request);
   await db.sql`
@@ -148,7 +175,7 @@ export default async function workspace(request) {
     FROM studio_workspace WHERE id=1 AND revision <> ${request.method==='GET' ? since : -1}`;
   if (!row) return new Response(null, { status: 204, headers });
   const member = {id:user.id,role};
-  const access = {...member,members:role==='admin'?row.members:[]};
+  const access = {...member,members:role==='student'?[]:row.members};
   const current = {revision:row.revision,library:{templates:[],...row.library},access};
   if (request.method === 'GET') return json(current);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {

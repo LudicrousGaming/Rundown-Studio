@@ -286,7 +286,7 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
   <h2 id="editorTitle">Select a story</h2>
   <small id="editorAccess"></small>
   <button id="closeEditor">Back to rundown</button>
-</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
+</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><button id="submitReview" hidden>Send for review</button><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
   <form id="newRundownForm">
     <h2 id="newRundownTitle">New rundown</h2>
     <label>Rundown name<input id="newRundownName" required maxlength="100" value="Untitled newscast"></label>
@@ -337,7 +337,9 @@ let account = {id:null,role:'student',members:[]};
 let accessChanged = false;
 let sharedReady = false;
 const isAdmin = () => account.role === 'admin';
-const canWrite = story => !!story && !story.locked && (isAdmin() || !!account.id && assignees(story).includes(account.id));
+const canProduce = () => isAdmin() || account.role === 'producer';
+const canEdit = () => canProduce() || account.role === 'editor';
+const canWrite = story => !!story && !story.locked && (canEdit() || !!account.id && assignees(story).includes(account.id));
 
 function updateAccess(next) {
   if (!next || isPrompt) return;
@@ -345,16 +347,15 @@ function updateAccess(next) {
     JSON.stringify(account.members) !== JSON.stringify(next.members);
   account = next;
   if (!accessChanged) return;
-  $('accountRole').textContent = isAdmin() ? 'Admin' : 'Student';
-  for (const id of ['add','renumber','anchorSettings','homeNew','libNew','libNewFolder','libRestore','import','libBackup','export']) {
-    $(id).hidden = !isAdmin();
-  }
+  $('accountRole').textContent = account.role[0].toUpperCase()+account.role.slice(1);
+  for (const id of ['add','renumber','anchorSettings','homeNew','libNew']) $(id).hidden = !canProduce();
+  for (const id of ['libNewFolder','libRestore','import','libBackup','export']) $(id).hidden = !isAdmin();
   $('localBackup').hidden = !isAdmin() || !legacyLibrary;
   $('templateSettings').hidden = $('saveTemplate').hidden = !isAdmin();
-  for (const id of ['showName','air','end']) $(id).readOnly = !isAdmin();
-  $('liveStart').hidden = !isAdmin();
-  document.querySelector('.liveControls').hidden = !isAdmin();
-  if (!isAdmin()) $('anchorPanel').classList.add('hidden');
+  for (const id of ['showName','air','end']) $(id).readOnly = !canProduce();
+  $('liveStart').hidden = !canProduce();
+  document.querySelector('.liveControls').hidden = !canProduce();
+  if (!canProduce()) $('anchorPanel').classList.add('hidden');
 }
 
 function assignees(story) {
@@ -373,7 +374,7 @@ function writerLabel(member) {
 }
 
 function chooseWriters(story) {
-  if (!isAdmin() || story.locked) return;
+  if (!canEdit() || story.locked) return;
   if ($('rowMenu').open) $('rowMenu').close();
   const dialog = $('writerPicker');
   const list = $('writerList');
@@ -407,7 +408,7 @@ function chooseWriters(story) {
   $('cancelWriters').onclick = () => dialog.close();
   $('saveWriters').onclick = () => {
     const current = state.stories.find(item=>item.id===story.id);
-    if (!isAdmin() || library.active!==showId || !current || current.locked || !sameAssignments(story,current)) {
+    if (!canEdit() || library.active!==showId || !current || current.locked || !sameAssignments(story,current)) {
       $('writerMessage').textContent = 'This story or its assignments changed. Close and reopen the writer list.';
       return;
     }
@@ -432,7 +433,7 @@ function chooseWriters(story) {
 function storyAccess(story, inMenu = false) {
   const box = document.createElement('div');
   box.className = 'storyAccess';
-  if (isAdmin()) {
+  if (canEdit()) {
     const ids = assignees(story);
     const names = account.members.filter(member=>ids.includes(member.id)).map(writerLabel);
     const summary = ids.length === 0 ? 'Unassigned' : ids.length === 1
@@ -542,7 +543,7 @@ const search = $('libSearch').value.trim().toLowerCase();
 $('librarySummary').textContent = library.rundowns.length+' rundowns · '+library.folders.length+' folders';
 $('libNewFolder').disabled = $('libNew').disabled = Boolean(search);
 $('libPath').hidden = Boolean(search);
-let path=$('libPath'),items=$('libItems');path.replaceChildren();items.replaceChildren();path.append(libButton('Library',()=>{folderView=null;$('libSearch').value='';renderLibrary()}));let chain=[],id=folderView,seen=new Set();while(id&&!seen.has(id)){seen.add(id);let f=library.folders.find(x=>x.id===id);if(!f)break;chain.unshift(f);id=f.parent}for(let f of chain){path.append(document.createTextNode(' / '),libButton(f.name,()=>{folderView=f.id;renderLibrary()}))}function row(name,meta,open,buttons,current=false){let el=document.createElement('div');el.className='librow'+(current?' current':'');if(!isAdmin())buttons=buttons.filter(button=>['Edit','Production'].includes(button.textContent));let b=libButton(name,open);b.className='libname';let m=document.createElement('span');m.className='libmeta';m.textContent=meta;el.append(b,m,...buttons);items.append(el)}
+let path=$('libPath'),items=$('libItems');path.replaceChildren();items.replaceChildren();path.append(libButton('Library',()=>{folderView=null;$('libSearch').value='';renderLibrary()}));let chain=[],id=folderView,seen=new Set();while(id&&!seen.has(id)){seen.add(id);let f=library.folders.find(x=>x.id===id);if(!f)break;chain.unshift(f);id=f.parent}for(let f of chain){path.append(document.createTextNode(' / '),libButton(f.name,()=>{folderView=f.id;renderLibrary()}))}function row(name,meta,open,buttons,current=false){let el=document.createElement('div');el.className='librow'+(current?' current':'');if(!isAdmin())buttons=buttons.filter(button=>['Edit','Production'].includes(button.textContent)||(canProduce()&&['Rename','Duplicate'].includes(button.textContent)&&meta!=='Folder'));let b=libButton(name,open);b.className='libname';let m=document.createElement('span');m.className='libmeta';m.textContent=meta;el.append(b,m,...buttons);items.append(el)}
 for(let f of library.folders.filter(f=>!search&&(f.parent||null)===folderView)){row('▸ '+f.name,'Folder',()=>{folderView=f.id;renderLibrary()},[libButton('Rename',()=>{let n=prompt('Folder name',f.name);if(n?.trim()){f.name=n.trim();saveLibraryUI()}}),libButton('Move',()=>moveItem(f,true)),libButton('Delete',()=>{if(library.folders.some(x=>x.parent===f.id)||library.rundowns.some(x=>x.folder===f.id)){alert('Move the folder contents elsewhere before deleting it.');return}if(confirm('Delete folder '+f.name+'?')){library.folders=library.folders.filter(x=>x.id!==f.id);saveLibraryUI()}})])}
 for(let r of library.rundowns.filter(r=>search
   ? (r.data.name+' '+folderLabel(r.folder)).toLowerCase().includes(search)
@@ -610,7 +611,7 @@ function renderTemplates() {
 }
 
 function openNewRundown() {
-  if (!isAdmin()) return;
+  if (!canProduce()) return;
   if (state.production?.running) {
     alert('End the live production before switching rundowns.');
     return;
@@ -674,7 +675,7 @@ function setupTemplates() {
     const name = $('newRundownName').value.trim();
     const choice = $('templateChoice').value;
     const template = library.templates?.find(item=>item.id===choice);
-    if (!isAdmin() || state.production?.running) return;
+    if (!canProduce() || state.production?.running) return;
     if (!name || name.length > 100) {
       $('newRundownError').textContent = 'Enter a name of 1–100 characters.';
       return;
@@ -990,7 +991,7 @@ rowMoveMode.onchange = () => {
 
 function addRowButtons(parent, story, index, inMenu) {
   const writable = canWrite(story);
-  const manage = isAdmin() && writable;
+  const manage = canProduce() && writable;
   const pencil = writable ? 'Edit script' : 'Read script';
   const actions = [['✎',pencil,()=>selectStory(story.id)]];
   if (manage && (inMenu || !usingMenu())) {
@@ -1038,7 +1039,7 @@ function statusControl(story) {
   }
   select.value = workflow(story).status;
   paintStatus(select,select.value);
-  select.disabled = !isAdmin() || !!story.locked;
+  select.disabled = !canEdit() || !!story.locked;
   select.setAttribute('aria-label','Production status '+story.page);
   select.onchange = () => {
     story.workflow = workflow(story);
@@ -1067,7 +1068,7 @@ function renderRows() {
     tr.className = (s.floated?'floated ':'')+(s.id===selected?'selected':'');
     tr.classList.toggle('locked',!!s.locked);
     const actions = document.createElement('td');
-    if (isAdmin() && canWrite(s) && (usingMenu() || rowMoveMode.value==='handles')) {
+    if (canProduce() && canWrite(s) && (usingMenu() || rowMoveMode.value==='handles')) {
       addDragHandle(actions,s);
     }
     addRowButtons(actions,s,i,false);
@@ -1090,7 +1091,7 @@ function renderRows() {
         updateStatusLine(line,s);
         td.append(line);
       }
-      inp.value=s[key]??'';inp.readOnly=!canWrite(s)||(!isAdmin()&&key==='actual');inp.setAttribute('aria-label',label+' '+s.page);inp.oninput=()=>{s[key]=inp.value;if(key==='slug'||key==='page')updateStatusLine(tr.querySelector('.statusLine'),s);timing();if(s.id===selected)$('editorTitle').textContent=s.page+' · '+s.slug;sync()};inp.onkeydown=e=>{if(e.key==='Enter')selectStory(s.id)};td.append(inp);tr.append(td)}for(let k of ['front','back']){let td=document.createElement('td');td.className='time '+k;tr.append(td)}tr.ondblclick=e=>{if(!e.target.closest('button,select'))selectStory(s.id)};$('rows').append(tr)}timing()}
+      inp.value=s[key]??'';inp.readOnly=!canWrite(s)||(!canProduce()&&key==='actual');inp.setAttribute('aria-label',label+' '+s.page);inp.oninput=()=>{s[key]=inp.value;if(key==='slug'||key==='page')updateStatusLine(tr.querySelector('.statusLine'),s);timing();if(s.id===selected)$('editorTitle').textContent=s.page+' · '+s.slug;sync()};inp.onkeydown=e=>{if(e.key==='Enter')selectStory(s.id)};td.append(inp);tr.append(td)}for(let k of ['front','back']){let td=document.createElement('td');td.className='time '+k;tr.append(td)}tr.ondblclick=e=>{if(!e.target.closest('button,select'))selectStory(s.id)};$('rows').append(tr)}timing()}
 
 function setupResizableRundownColumns(){
   const table=document.querySelector('#editView .tablewrap table');
@@ -1182,7 +1183,7 @@ renderRows=function(){
 setTimeout(()=>{setupResizableRundownColumns();renderRows()},0);
 
 function move(i,d){
-  if (!isAdmin() || !canWrite(state.stories[i])) return;
+  if (!canProduce() || !canWrite(state.stories[i])) return;
   const destination = i+d;
   if(i<0 || destination<0 || destination>=state.stories.length || !d)return;
   const [story] = state.stories.splice(i,1);
@@ -1320,7 +1321,7 @@ function setEditorAccess(s) {
   $('script').contentEditable = String(writable);
   $('script').setAttribute('aria-readonly',String(!writable));
   $('script').tabIndex = 0;
-  $('editorAccess').textContent = s?.locked ? 'Locked' : writable ? 'Editable' : 'Read only';
+  $('editorAccess').textContent = s?.locked ? 'Locked' : writable ? 'Editable' : 'Read only · Ask an editor for an assignment';
   $('applyDuration').disabled = !writable;
   for (const button of document.querySelectorAll('.format button')) button.disabled = !writable;
 }
@@ -1421,7 +1422,18 @@ function updateReadiness(story) {
     : workflow(story).status === 'Approved' ? 'Approved · Complete the remaining checks to be ready for air.'
     : 'Ready for air requires approval and all three checks.';
 }
-function renderWorkflow(){let s=getStory(),sel=$('storyStatus');updateReadiness(s);sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=$('workflowNotes').disabled=!isAdmin()||!canWrite(s);$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';paintStatus(sel,null);return}let w=workflow(s);sel.value=w.status;paintStatus(sel,w.status);$('workflowNotes').value=w.notes;sel.onchange=()=>{s.workflow=w;w.status=sel.value;paintStatus(sel,w.status);updateReadiness(s);sync();renderRows()};$('workflowNotes').oninput=()=>{s.workflow=w;w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.disabled=!isAdmin()||!canWrite(s);c.checked=!!w.checks[k];c.onchange=()=>{s.workflow=w;w.checks[k]=c.checked;updateReadiness(s);sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
+function submitForReview() {
+  const story = getStory();
+  if (!canWrite(story) || canEdit() || ['Approved','Needs review'].includes(workflow(story).status)) return;
+  story.workflow = {...workflow(story),status:'Needs review'};
+  sync();
+  renderRows();
+  renderWorkflow();
+}
+function renderWorkflow(){let s=getStory(),sel=$('storyStatus');updateReadiness(s);
+  $('submitReview').hidden = canEdit() || !canWrite(s) || ['Approved','Needs review'].includes(workflow(s).status);
+  $('submitReview').onclick = submitForReview;
+  sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=$('workflowNotes').disabled=!canEdit()||!canWrite(s);$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';paintStatus(sel,null);return}let w=workflow(s);sel.value=w.status;paintStatus(sel,w.status);$('workflowNotes').value=w.notes;sel.onchange=()=>{s.workflow=w;w.status=sel.value;paintStatus(sel,w.status);updateReadiness(s);sync();renderRows()};$('workflowNotes').oninput=()=>{s.workflow=w;w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.disabled=!canEdit()||!canWrite(s);c.checked=!!w.checks[k];c.onchange=()=>{s.workflow=w;w.checks[k]=c.checked;updateReadiness(s);sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
 let view='home';
 function showView(v){if(rowMenu.open)rowMenu.close();if(v!=='edit')closeEditor();view=v;for(let x of ['home','edit','live','library']){$(x+'View').classList.toggle('hidden',x!==v);$(x+'Btn').classList.toggle('navactive',x===v)}if(v==='library')renderLibrary();if(v==='home')renderHome();if(v==='live')renderLive();if(v==='edit')render()}
 function metric(root,label,value){let e=document.createElement('div');e.className='panel';let a=document.createElement('small');a.textContent=label;let b=document.createElement('div');b.className='metric';b.textContent=value;e.append(a,b);root.append(e)}
