@@ -4,19 +4,17 @@ const form = document.querySelector("#account");
 const submit = document.querySelector("#submit");
 const toggle = document.querySelector("#switch");
 const status = document.querySelector("#status");
-const { email, password, link } = form.elements;
+const { email, password } = form.elements;
 let token;
 let inviting = false;
 
 function showInvite(enabled) {
   inviting = enabled;
   email.disabled = document.querySelector("#address").hidden = enabled;
-  link.disabled = document.querySelector("#invitation").hidden = !enabled || Boolean(token);
-  link.required = !link.disabled;
   password.autocomplete = enabled ? "new-password" : "current-password";
   password.value = "";
   submit.textContent = enabled ? "Create account" : "Sign in";
-  toggle.textContent = enabled ? "Back to sign in" : "I have an invitation";
+  toggle.hidden = !enabled;
   status.textContent = enabled ? "Choose a password for the email address that received the invitation." : "";
 }
 
@@ -26,18 +24,13 @@ async function enterStudio() {
   location.replace("/" + location.search);
 }
 
-toggle.onclick = () => showInvite(!inviting);
+toggle.onclick = () => showInvite(false);
 form.onsubmit = async event => {
   event.preventDefault();
-  const code = token || new URLSearchParams(link.value.split("#")[1]).get("invite_token");
-  if (inviting && !code) {
-    status.textContent = "Paste the full invitation link from your email.";
-    return;
-  }
   submit.disabled = toggle.disabled = true;
   status.textContent = inviting ? "Creating account…" : "Signing in…";
   try {
-    if (inviting) await acceptInvite(code, password.value);
+    if (inviting) await acceptInvite(token, password.value);
     else await login(email.value.trim().toLowerCase(), password.value);
   } catch {
     status.textContent = inviting ? "Check that your invite is current and your password meets the requirements." : "Sign-in failed. Check your email and password or try again.";
@@ -61,7 +54,8 @@ try {
   if (result?.user) await enterStudio();
   else showInvite(Boolean(token));
 } catch {
-  showInvite(fragment.has("invite_token"));
+  token = fragment.get("invite_token");
+  showInvite(Boolean(token));
   status.textContent = "Unable to process this link. Check the invitation or sign in again.";
 }
 submit.disabled = toggle.disabled = false;
