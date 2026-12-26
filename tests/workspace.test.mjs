@@ -177,3 +177,46 @@ story(legacy).script='Student edit';
 assert.equal((await put(legacy)).status,200);
 assert.equal(record.library.templates[0].name,'Evening');
 console.log('Role, assignment, locked row, stale revision and authorization checks passed.');
+
+// Netlify roles stack, with the highest recognized role taking precedence.
+const tier = async (id,roles) => {
+  account = {id,email:id+'@example.org',roles};
+  return (await (await get()).json()).access;
+};
+assert.equal((await tier('writer',['student','unrelated'])).role,'student');
+assert.equal((await tier('chief',['producer','admin','editor'])).role,'admin');
+assert.equal((await tier('desk',['student','editor'])).role,'editor');
+assert.equal((await tier('director',['editor','producer'])).role,'producer');
+assert.equal((await tier('writer',['Admin'])).role,'student');
+const attempt = async (change,status) => {
+  const data = structuredClone(record.library);
+  change(data,story(data));
+  assert.equal((await put(data)).status,status);
+};
+await attempt((data,s)=>{s.workflow={status:'Needs review',notes:'',checks:{script:false,graphics:false,video:false}}},200);
+await attempt((data,s)=>{s.workflow.status='Approved'},403);
+await attempt((data,s)=>{s.workflow.checks.script=true},403);
+await attempt((data,s)=>{s.workflow.notes='Unauthorized'},403);
+await attempt((data,s)=>{s.assigneeIds=['writer','other']},403);
+await tier('desk',['editor']);
+await attempt((data,s)=>{s.script='Editor copy';s.workflow.status='Approved';s.assigneeIds=['writer','other']},200);
+await attempt((data,s)=>{s.locked=true},200);
+await attempt((data,s)=>{s.script='Locked'},403);
+await attempt((data,s)=>{s.locked=false},200);
+await attempt((data,s)=>{s.actual='0:20'},403);
+await attempt(data=>{data.rundowns[0].data.production={completed:[],skipped:[],running:true}},403);
+await attempt(data=>{data.rundowns.push({...structuredClone(data.rundowns[0]),id:'extra'})},403);
+await attempt(data=>{data.rundowns[0].data.stories.push({...story(data),id:'extra'})},403);
+await tier('director',['producer','editor']);
+await attempt((data,s)=>{s.script='Producer copy';s.assigneeIds=['other'];s.workflow.status='Editing'},200);
+await attempt(data=>{data.rundowns.push({...structuredClone(data.rundowns[0]),id:'extra'})},200);
+await attempt((data,s)=>{s.actual='0:20';data.rundowns[0].data.production={completed:[],skipped:[],running:true}},200);
+await attempt(data=>{data.rundowns[0].data.stories.push({...story(data),id:'second'});data.rundowns[0].data.stories.reverse()},200);
+await attempt(data=>{data.rundowns.pop()},403);
+await attempt(data=>{data.templates[0].name='Producer template'},403);
+await attempt(data=>{data.folders.push({id:'folder',name:'Season'})},403);
+await tier('chief',['admin']);
+await attempt(data=>{data.folders.push({id:'folder',name:'Season'});data.templates[0].name='Admin template';data.rundowns.pop()},200);
+await tier('director',[]);
+await attempt((data,s)=>{s.script='Lost producer access'},403);
+console.log('Stacked role and review permissions passed.');
