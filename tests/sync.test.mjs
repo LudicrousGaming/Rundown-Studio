@@ -22,6 +22,12 @@ assert.equal(stories(mergeLibrary(base,mine,other,false).library)[1].script,'Dif
 const removed = copy(base);
 stories(removed).shift();
 assert.equal(mergeLibrary(base,mine,removed).conflicts.length,1);
+const one = copy(base), two = copy(base);
+one.templates = [{id:'one',name:'Morning'}];
+two.templates = [{id:'two',name:'Evening'}];
+const templates = mergeLibrary(base,one,two);
+assert.equal(templates.conflicts.length,0);
+assert.equal(templates.library.templates.length,2);
 const shared = {revision:1,library:copy(base)};
 let fail = false;
 function client(readOnly=false) {

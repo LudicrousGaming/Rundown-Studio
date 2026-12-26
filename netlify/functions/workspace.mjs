@@ -14,7 +14,20 @@ function validList(list, check) {
   });
 }
 
+function validTemplate(template) {
+  const {name,data} = template;
+  if (typeof name !== 'string' || !name.trim() || name.length > 100) return false;
+  if (!data || typeof data.air !== 'string' || typeof data.end !== 'string' ||
+      !Array.isArray(data.anchors) || !data.anchors.every(a=>typeof a?.cue==='string' && typeof a.name==='string') ||
+      !Array.isArray(data.stories) || !data.stories.length) return false;
+  const allowed = new Set([...writingFields,'floated']);
+  return data.stories.every(story=>story && typeof story.page==='string' && typeof story.slug==='string' &&
+    typeof story.script==='string' && Object.keys(story).every(key=>allowed.has(key) &&
+      (key==='floated' ? typeof story[key]==='boolean' : typeof story[key]==='string')));
+}
+
 function validLibrary(value) {
+  if (value?.templates !== undefined && !validList(value.templates,validTemplate)) return false;
   if (!value || !validList(value.folders, f => typeof f.name === 'string')) return false;
   if (!Array.isArray(value.rundowns) || !value.rundowns.length) return false;
   const parents = new Map(value.folders.map(f=>[f.id,f.parent]));
@@ -78,7 +91,8 @@ function sameExcept(a,b,allowed) {
 function permitted(before, after, member, members) {
   const admin = member.role === 'admin';
   const eligibleWriters = new Set(members.map(m=>m.id));
-  if (!admin && (!equal(before.folders,after.folders) ||
+  if (!admin && (!equal(before.templates ?? [],after.templates ?? []) ||
+      !equal(before.folders,after.folders) ||
       !equal(before.rundowns.map(r=>r.id),after.rundowns.map(r=>r.id)))) return false;
   for (const show of after.rundowns) {
     const old = before.rundowns.find(r=>r.id===show.id);
@@ -135,7 +149,7 @@ export default async function workspace(request) {
   if (!row) return new Response(null, { status: 204, headers });
   const member = {id:user.id,role};
   const access = {...member,members:role==='admin'?row.members:[]};
-  const current = {revision:row.revision,library:row.library,access};
+  const current = {revision:row.revision,library:{templates:[],...row.library},access};
   if (request.method === 'GET') return json(current);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return json({error:'Expected JSON'},415);
@@ -144,6 +158,7 @@ export default async function workspace(request) {
   if (!Number.isSafeInteger(body?.revision)) return json({error:'Invalid revision'},400);
   if (body.revision !== row.revision) return json(current,409);
   if (!validLibrary(body.library)) return json({error:'Invalid rundown data'},400);
+  if (row.library.templates && body.library.templates === undefined) body.library.templates = row.library.templates;
   if (!permitted(row.library,body.library,member,row.members)) return json({...current,error:'Story access changed'},403);
   const [result] = await db.sql`
     UPDATE studio_workspace

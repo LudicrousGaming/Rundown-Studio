@@ -16,7 +16,7 @@ function mergeLibrary(base, local, remote, preferLocal = true) {
     if (same(mine,theirs) || same(old,theirs)) return mine;
     if (same(old,mine)) return theirs;
     if (key === 'updated') return Math.max(mine || 0, theirs || 0);
-    if (['folders','rundowns','stories'].includes(key) && [old,mine,theirs].every(Array.isArray)) {
+    if (['folders','rundowns','stories','templates'].includes(key) && [old,mine,theirs].every(Array.isArray)) {
       const index = list => new Map(list.map(item => [item.id,item]));
       const [before,ours,other] = [old,mine,theirs].map(index);
       const result = new Map();
@@ -51,7 +51,9 @@ function mergeLibrary(base, local, remote, preferLocal = true) {
     }
     return conflict(path,mine,theirs);
   }
-  return {library:merge(base,local,remote,'Library','root'),conflicts};
+  // Older snapshots predate templates. Treat the missing collection as empty.
+  const libraries = [base,local,remote].map(library=>({templates:[],...library}));
+  return {library:merge(...libraries,'Library','root'),conflicts};
 }
 
 function startSync({snapshot, apply, status, initial, readOnly, resolve, access, rejected}) {

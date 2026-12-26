@@ -141,6 +141,16 @@ html[data-theme="light"] #writerPicker,html[data-theme="light"] #writerPicker :i
 #rows .statusLine:hover::before,#rows .statusLine:focus-visible::before{width:6px}
 #rows .statusLine:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #storyReadiness{font-size:13px;line-height:1.5}
+.templateDialog{color:inherit;width:min(440px,94vw);max-height:90dvh;overflow:auto}
+.templateDialog::backdrop{background:#060b14aa}
+.templateDialog label{display:grid;gap:6px;margin:14px 0}
+.templateDialog input:not([type=checkbox]),.templateDialog select{width:100%;padding:9px;border-radius:5px;min-width:0}
+.templateDialog .templateCheck{display:flex;align-items:center;gap:8px}
+.templateDialog h2{margin:0 0 12px}
+#templateList .librow{gap:8px}
+#templateList strong{flex:1;min-width:120px;overflow-wrap:anywhere}
+#templateSettings #templateFile[hidden]{display:none}
+html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialog :is(input,button,select){color:#172438;background:#fff;border-color:#bcc9da}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -188,6 +198,17 @@ html[data-theme="light"] #writerPicker,html[data-theme="light"] #writerPicker :i
     <div id="statusColors"></div>
     <button id="resetStatusColors">Restore default colors</button>
     <p id="statusColorMessage" role="status">Saved on this browser.</p>
+  </section>
+  <section id="templateSettings" class="panel" hidden>
+    <h2>Rundown templates</h2>
+    <p>Shared with newsroom admins. Save a rundown or import a JSON preset.</p>
+    <div class="libraryActions">
+      <button id="templateFromCurrent">Save current rundown</button>
+      <button id="importTemplate">Import JSON</button>
+      <input id="templateFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="templateMessage" role="status"></p>
+    <div id="templateList"></div>
   </section>
   <section class="panel">
     <h2>Account</h2>
@@ -255,14 +276,40 @@ html[data-theme="light"] #writerPicker,html[data-theme="light"] #writerPicker :i
     <h3 id="reviewTitle"></h3>
     <div id="reviewText" class="script" tabindex="0" role="region" aria-label="Read-only script"></div>
   </section>
-</div><p class="muted">Actuals are recorded when you take the next story or end the show. The production clock runs continuously, even when you return to the editor.</p></section><div id="editView" class="hidden"><div class="toolbar"><input id="showName" type="text" placeholder="Show name"><label style="margin:0">Air time</label><input id="air" type="time" step="1"><label style="margin:0">Off air</label><input id="end" type="time" step="1"><button id="add" class="primary">+ Add story</button><button id="renumber">Renumber pages</button><button id="anchorSettings">Anchor names</button><span class="muted" id="saveStatus">Connecting…</span></div><section id="anchorPanel" class="panel hidden" style="margin:0 24px 14px"><h2 style="margin:0 0 8px;font-size:17px">Anchor assignments</h2><small>Use {ANCHOR}, {ANCHOR 1}, {ANCHOR 2}, etc. in scripts. Names update live without rewriting scripts. Leave a name blank to show the original cue.</small><div id="anchorRows"></div><button id="addAnchor" style="margin-top:10px">+ Add anchor slot</button></section><div class="stats"><div><small>Active stories</small><b id="count"></b></div><div><small>Estimated runtime</small><b id="runtime"></b></div><div><small>Actual / estimated runtime</small><b id="actualRuntime"></b></div><div><small>Over / under target</small><b id="variance"></b></div></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="rows"></tbody></table></div><dialog id="scriptDialog" aria-labelledby="editorTitle"></dialog>
+</div><p class="muted">Actuals are recorded when you take the next story or end the show. The production clock runs continuously, even when you return to the editor.</p></section><div id="editView" class="hidden"><div class="toolbar"><input id="showName" type="text" placeholder="Show name"><label style="margin:0">Air time</label><input id="air" type="time" step="1"><label style="margin:0">Off air</label><input id="end" type="time" step="1"><button id="add" class="primary">+ Add story</button><button id="renumber">Renumber pages</button><button id="anchorSettings">Anchor names</button> <button id="saveTemplate" hidden>Save as template</button><span class="muted" id="saveStatus">Connecting…</span></div><section id="anchorPanel" class="panel hidden" style="margin:0 24px 14px"><h2 style="margin:0 0 8px;font-size:17px">Anchor assignments</h2><small>Use {ANCHOR}, {ANCHOR 1}, {ANCHOR 2}, etc. in scripts. Names update live without rewriting scripts. Leave a name blank to show the original cue.</small><div id="anchorRows"></div><button id="addAnchor" style="margin-top:10px">+ Add anchor slot</button></section><div class="stats"><div><small>Active stories</small><b id="count"></b></div><div><small>Estimated runtime</small><b id="runtime"></b></div><div><small>Actual / estimated runtime</small><b id="actualRuntime"></b></div><div><small>Over / under target</small><b id="variance"></b></div></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="rows"></tbody></table></div><dialog id="scriptDialog" aria-labelledby="editorTitle"></dialog>
 <section id="storyEditor" class="editor hidden">
 <div class="panel">
 <div class="editorHeading">
   <h2 id="editorTitle">Select a story</h2>
   <small id="editorAccess"></small>
   <button id="closeEditor">Back to rundown</button>
-</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="writerPicker" class="panel" aria-labelledby="writerTitle">
+</div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
+  <form id="newRundownForm">
+    <h2 id="newRundownTitle">New rundown</h2>
+    <label>Rundown name<input id="newRundownName" required maxlength="100" value="Untitled newscast"></label>
+    <label>Start from<select id="templateChoice"></select></label>
+    <p id="templateSummary"></p>
+    <p id="newRundownError" role="alert"></p>
+    <div class="libraryActions">
+      <button type="button" id="cancelNewRundown">Cancel</button>
+      <button class="primary">Create rundown</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="saveTemplateDialog" class="panel templateDialog" aria-labelledby="saveTemplateTitle">
+  <form id="saveTemplateForm">
+    <h2 id="saveTemplateTitle">Save as template</h2>
+    <label>Template name<input id="templateName" required maxlength="100"></label>
+    <label class="templateCheck"><input type="checkbox" id="includeScripts" checked>Include prompter scripts</label>
+    <p>New rundowns start without assignments, locks, approvals or actual times.</p>
+    <p id="saveTemplateError" role="alert"></p>
+    <div class="libraryActions">
+      <button type="button" id="cancelTemplate">Cancel</button>
+      <button class="primary">Save template</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="writerPicker" class="panel" aria-labelledby="writerTitle">
   <h2 id="writerTitle"></h2>
   <input id="writerSearch" type="search" placeholder="Search writers…" aria-label="Search writers">
   <div id="writerList"></div>
@@ -300,6 +347,7 @@ function updateAccess(next) {
     $(id).hidden = !isAdmin();
   }
   $('localBackup').hidden = !isAdmin() || !legacyLibrary;
+  $('templateSettings').hidden = $('saveTemplate').hidden = !isAdmin();
   for (const id of ['showName','air','end']) $(id).readOnly = !isAdmin();
   $('liveStart').hidden = !isAdmin();
   document.querySelector('.liveControls').hidden = !isAdmin();
@@ -425,6 +473,56 @@ state=library.rundowns.find(r=>r.id===library.active).data;state.anchors=normali
 function persistLibrary(){cacheDevice();publishChange()}
 function storeActive(){let r=library.rundowns.find(r=>r.id===library.active);if(r){r.data=state;r.updated=Date.now()}persistLibrary()}
 function saveLibraryUI(){try{persistLibrary()}catch{alert('Browser storage is unavailable or full. Back up your library before closing.')}renderLibrary();if(view==='home')renderHome()}
+// Templates contain reusable content only. Never copy a production session or account assignments.
+function templateData(source, includeScripts = true) {
+  if (!source || !Array.isArray(source.stories) || !source.stories.length) {
+    throw new Error('A template needs at least one story.');
+  }
+  const time = (value,fallback) => {
+    if (value === undefined || value === '') return fallback;
+    if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value)) {
+      throw new Error('Use HH:MM or HH:MM:SS for air and end times.');
+    }
+    return value;
+  };
+  if (source.anchors !== undefined && (!Array.isArray(source.anchors) ||
+      source.anchors.some(anchor=>typeof anchor?.cue !== 'string' ||
+        (anchor.name !== undefined && typeof anchor.name !== 'string')))) {
+    throw new Error('Anchors must be a list of cue and name pairs.');
+  }
+  return {
+    air:time(source.air,'17:00:00'),
+    end:time(source.end,'17:30:00'),
+    anchors:normalizeAnchors(source.anchors),
+    stories:source.stories.map((row,index)=>{
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid story '+(index+1)+'.');
+      const story = {page:'A'+(index+1),slug:'New story',est:'0:30',script:'',floated:row.floated===true};
+      for (const [key] of fields) {
+        if (['actual','writer','editor'].includes(key) || row[key] == null) continue;
+        if (typeof row[key] !== 'string') throw new Error('Story '+(index+1)+' needs text for '+key+'.');
+        story[key] = row[key];
+      }
+      if (row.script != null && typeof row.script !== 'string') throw new Error('Story scripts must be text.');
+      story.script = includeScripts ? safeHTML(row.script || '') : '';
+      return story;
+    })
+  };
+}
+
+function instantiateTemplate(template,name) {
+  const data = templateData(template.data);
+  return {...data,name,stories:data.stories.map(row=>({...make(),...row}))};
+}
+
+function readPreset(raw) {
+  const source = raw?.data ?? raw;
+  const name = raw?.name ?? source?.name;
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+    throw new Error('Add a template name of 1–100 characters.');
+  }
+  return {name:name.trim(),data:templateData(source)};
+}
+
 function blankShow(name){return {name,air:'17:00:00',end:'17:30:00',anchors:defaultAnchors(),stories:[make('A1','New story')]}}
 function activateRundown(id){closeEditor();if(id===library.active)return;if(state.production?.running){alert('End the live production before switching rundowns.');return;}let r=library.rundowns.find(x=>x.id===id);if(!r)return;if(prompterWindow&&!prompterWindow.closed)prompterWindow=null;reviewId=null;library.active=id;state=r.data;state.anchors=normalizeAnchors(state.anchors);selected=state.stories[0]?.id;cacheDevice();render();renderLibrary()}
 function libButton(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
@@ -449,7 +547,152 @@ for(let r of library.rundowns.filter(r=>search
 libButton('Edit',()=>openLibraryShow(r.id,'edit')),
 libButton('Production',()=>openLibraryShow(r.id,'live')),
 libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual="";delete s.locked;delete s.assigneeId;delete s.assigneeIds});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(r.data.stories.some(s=>s.locked)){alert('Unlock all stories before deleting this rundown.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
+function templateNameError(name, exceptId) {
+  if (!name || name.length > 100) return 'Enter a name of 1–100 characters.';
+  if ((library.templates || []).some(item=>item.id!==exceptId && item.name.toLowerCase()===name.toLowerCase())) {
+    return 'A template with this name already exists. Choose a different name.';
+  }
+  return '';
+}
+
+function savePreset(preset) {
+  if (!isAdmin()) return;
+  const error = templateNameError(preset.name);
+  if (error) throw new Error(error);
+  library.templates ??= [];
+  library.templates.push({id:uid(),...preset});
+  persistLibrary();
+  renderTemplates();
+  $('templateMessage').textContent = 'Added '+preset.name+' to the shared templates.';
+}
+
+function renderTemplates() {
+  const list = $('templateList');
+  list.replaceChildren();
+  if (!isAdmin()) return;
+  for (const item of library.templates || []) {
+    const row = document.createElement('div');
+    row.className = 'librow';
+    const title = document.createElement('strong');
+    title.textContent = item.name;
+    const info = document.createElement('small');
+    info.textContent = item.data.stories.length+' stories';
+    row.append(title,info,
+      libButton('Rename',()=>{
+        const name = prompt('Template name',item.name)?.trim();
+        if (name == null || name === item.name) return;
+        const error = templateNameError(name,item.id);
+        if (error) { $('templateMessage').textContent = error; return; }
+        item.name = name;
+        persistLibrary();
+        renderTemplates();
+      }),
+      libButton('Download JSON',()=>{
+        const link = document.createElement('a');
+        const file = JSON.stringify({name:item.name,...item.data},null,2);
+        link.href = URL.createObjectURL(new Blob([file],{type:'application/json'}));
+        link.download = item.name.replace(/[^a-z0-9_-]+/gi,'-')+'.json';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      }),
+      libButton('Delete',()=>{
+        if (!confirm('Delete the shared template “'+item.name+'”? Existing rundowns will be kept.')) return;
+        library.templates = library.templates.filter(template=>template.id!==item.id);
+        persistLibrary();
+        renderTemplates();
+      }));
+    list.append(row);
+  }
+  if (!list.children.length) list.textContent = 'No saved templates yet.';
+}
+
+function openNewRundown() {
+  if (!isAdmin()) return;
+  if (state.production?.running) {
+    alert('End the live production before switching rundowns.');
+    return;
+  }
+  const select = $('templateChoice');
+  select.replaceChildren();
+  for (const item of [{id:'',name:'Blank rundown'},...(library.templates || [])]) {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.name;
+    select.append(option);
+  }
+  $('newRundownName').value = 'Untitled newscast';
+  $('newRundownError').textContent = '';
+  select.onchange = () => {
+    const template = library.templates?.find(item=>item.id===select.value);
+    $('templateSummary').textContent = template
+      ? template.data.stories.length+' stories · '+template.data.air+' – '+template.data.end
+      : 'Start with one empty story.';
+  };
+  select.onchange();
+  $('newRundown').showModal();
+  $('newRundownName').select();
+}
+
+function setupTemplates() {
+  const saveDialog = $('saveTemplateDialog');
+  const openSave = () => {
+    if (!isAdmin()) return;
+    $('templateName').value = state.name.slice(0,100);
+    $('includeScripts').checked = true;
+    $('saveTemplateError').textContent = '';
+    saveDialog.showModal();
+    $('templateName').select();
+  };
+  $('saveTemplate').onclick = $('templateFromCurrent').onclick = openSave;
+  $('cancelTemplate').onclick = () => saveDialog.close();
+  $('saveTemplateForm').onsubmit = event => {
+    event.preventDefault();
+    if (!isAdmin()) return;
+    try {
+      savePreset({name:$('templateName').value.trim(),data:templateData(state,$('includeScripts').checked)});
+      saveDialog.close();
+    } catch (error) { $('saveTemplateError').textContent = error.message; }
+  };
+  $('importTemplate').onclick = () => $('templateFile').click();
+  $('templateFile').onchange = async event => {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file || !isAdmin()) return;
+    try {
+      const preset = readPreset(JSON.parse(await file.text()));
+      savePreset(preset);
+    } catch (error) {
+      $('templateMessage').textContent = error instanceof SyntaxError ? 'Invalid JSON. Choose a rundown or template file.' : error.message;
+    } finally { input.value = ''; }
+  };
+  $('cancelNewRundown').onclick = () => $('newRundown').close();
+  $('newRundownForm').onsubmit = event => {
+    event.preventDefault();
+    const name = $('newRundownName').value.trim();
+    const choice = $('templateChoice').value;
+    const template = library.templates?.find(item=>item.id===choice);
+    if (!isAdmin() || state.production?.running) return;
+    if (!name || name.length > 100) {
+      $('newRundownError').textContent = 'Enter a name of 1–100 characters.';
+      return;
+    }
+    if (choice && !template) {
+      $('newRundownError').textContent = 'This template was deleted. Reopen the picker to choose another.';
+      return;
+    }
+    const data = template ? instantiateTemplate(template,name) : blankShow(name);
+    const rundown = {id:uid(),folder:folderView,data,updated:Date.now()};
+    library.rundowns.push(rundown);
+    $('newRundown').close();
+    saveLibraryUI();
+    activateRundown(rundown.id);
+    if (library.active===rundown.id) showView('edit');
+  };
+  renderTemplates();
+}
+
 function setupLibrary(){
+  setupTemplates();
   if (legacyLibrary) {
     $('localBackup').hidden = false;
     $('localBackup').onclick = () => {
@@ -462,7 +705,7 @@ function setupLibrary(){
   }
   $('libraryBtn').onclick = () => showView('library');
   $('libSearch').oninput = renderLibrary;
-  $('libNewFolder').onclick=()=>{let n=prompt('Folder name');if(n?.trim()){library.folders.push({id:uid(),name:n.trim(),parent:folderView});saveLibraryUI()}};$('libNew').onclick=()=>{let n=prompt('Name of new rundown','Untitled newscast');if(!n?.trim())return;let r={id:uid(),folder:folderView,data:blankShow(n.trim()),updated:Date.now()};library.rundowns.push(r);saveLibraryUI();activateRundown(r.id);if(library.active===r.id)showView('edit')};$('libBackup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(library,null,2)],{type:'application/json'}));a.download='rundown-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('libRestore').onclick=()=>$('libFile').click();$('libFile').onchange=async e=>{try{let l=JSON.parse(await e.target.files[0].text());if(!validLibrary(l))throw Error();let map=new Map(l.folders.map(f=>[f.id,uid()]));for(let f of l.folders)library.folders.push({id:map.get(f.id),name:f.name,parent:map.get(f.parent)||null});for(let r of l.rundowns){let d=r.data;d.name=String(d.name||'Imported rundown');d.air=String(d.air||'17:00:00');d.end=String(d.end||'17:30:00');delete d.production;d.anchors=normalizeAnchors(d.anchors);d.stories=d.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s});library.rundowns.push({id:uid(),folder:map.get(r.folder)||null,data:d,updated:Date.now()})}saveLibraryUI()}catch{alert('Invalid library backup.')}finally{e.target.value=''}};renderLibrary()}
+  $('libNewFolder').onclick=()=>{let n=prompt('Folder name');if(n?.trim()){library.folders.push({id:uid(),name:n.trim(),parent:folderView});saveLibraryUI()}};$('libNew').onclick=openNewRundown;$('libBackup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(library,null,2)],{type:'application/json'}));a.download='rundown-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('libRestore').onclick=()=>$('libFile').click();$('libFile').onchange=async e=>{try{let l=JSON.parse(await e.target.files[0].text());if(!validLibrary(l))throw Error();let map=new Map(l.folders.map(f=>[f.id,uid()]));for(let f of l.folders)library.folders.push({id:map.get(f.id),name:f.name,parent:map.get(f.parent)||null});for(let r of l.rundowns){let d=r.data;d.name=String(d.name||'Imported rundown');d.air=String(d.air||'17:00:00');d.end=String(d.end||'17:30:00');delete d.production;d.anchors=normalizeAnchors(d.anchors);d.stories=d.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s});library.rundowns.push({id:uid(),folder:map.get(r.folder)||null,data:d,updated:Date.now()})}saveLibraryUI()}catch{alert('Invalid library backup.')}finally{e.target.value=''}};renderLibrary()}
 const themeKey='rundown-studio-appearance-v1',systemTheme=matchMedia('(prefers-color-scheme: dark)');
 let themePreference='system';
 function validTheme(v){return ['system','light','dark'].includes(v)?v:'system'}
@@ -506,7 +749,7 @@ state = library.rundowns.find(r=>r.id===library.active).data;
 selected = state.stories[0]?.id;
 
 function snapshot() {
-  return structuredClone({folders:library.folders, rundowns:library.rundowns});
+  return structuredClone({folders:library.folders, rundowns:library.rundowns, templates:library.templates || []});
 }
 function sync() {
   if (!isPrompt) storeActive();
@@ -560,7 +803,7 @@ function applyShared(incoming) {
   sharedReady = true;
   const old = state;
   const sameShow = library.active === activeShow.id;
-  library = {...next,active:activeShow.id};
+  library = {templates:[],...next,active:activeShow.id};
   if (isPrompt) {
     receive({rundown:library.active,show:activeShow.data});
     return;
@@ -570,6 +813,7 @@ function applyShared(incoming) {
   if (!library.folders.some(f=>f.id===folderView)) folderView = null;
   cacheDevice();
   if (view === 'library') renderLibrary();
+  renderTemplates();
   if (view === 'home') renderHome();
   if (view === 'live') renderLive();
   if (view === 'edit') refreshEditor(old, sameShow && !accessChanged);
