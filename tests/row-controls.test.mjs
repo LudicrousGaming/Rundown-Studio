@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const part = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const code = part('function assignees(', 'function rejectedEdit(') +
-  part('const rowControlKey', 'function setupResizableRundownColumns()') +
+  part('const rowMoveKey', 'function setupResizableRundownColumns()') +
   part('const defaultStatusColors', 'const checkNames');
 function element(tag='div') {
   return {tag,children:[],style:{setProperty(k,v){this[k]=v}},dataset:{},classList:{toggle(){},add(){}},setAttribute(key,value){this[key]=value},
