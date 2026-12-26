@@ -64,7 +64,7 @@ function sameExcept(a,b,allowed) {
 
 function permitted(before, after, member, members) {
   const admin = member.role === 'admin';
-  const students = new Set(members.filter(m=>m.role==='student').map(m=>m.id));
+  const eligibleWriters = new Set(members.map(m=>m.id));
   if (!admin && (!equal(before.folders,after.folders) ||
       !equal(before.rundowns.map(r=>r.id),after.rundowns.map(r=>r.id)))) return false;
   for (const show of after.rundowns) {
@@ -74,7 +74,7 @@ function permitted(before, after, member, members) {
         !equal(old.data.stories.map(s=>s.id),show.data.stories.map(s=>s.id)))) return false;
     for (const story of show.data.stories) {
       const previous = old?.data.stories.find(s=>s.id===story.id);
-      if (story.assigneeId && story.assigneeId !== previous?.assigneeId && !students.has(story.assigneeId)) return false;
+      if (story.assigneeId && story.assigneeId !== previous?.assigneeId && !eligibleWriters.has(story.assigneeId)) return false;
       if (!admin && !equal(previous,story)) {
         if (!previous || previous.locked || previous.assigneeId !== member.id ||
             !sameExcept(previous,story,writingFields)) return false;

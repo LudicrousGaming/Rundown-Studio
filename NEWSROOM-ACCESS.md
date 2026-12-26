@@ -10,7 +10,7 @@ Rundown Studio checks the authenticated Identity role on each request. The membe
 
 ## Story permissions
 
-- Admins manage the library, rundown structure, assignments, locks, workflow and production. Choose a student from the writer menu in a row. Use Lock or Unlock on that row.
+- Admins manage the library, rundown structure, assignments, locks, workflow and production. Choose any signed-in member, including an admin, from the writer menu in a row. Use Lock or Unlock on that row.
 - Students can read all scripts. They can edit writing fields and prompter scripts on their own unlocked assignments. Actual timing, approval, production actions and story ordering are reserved for admins.
 - Locks protect story content even from administrators. Unlock and wait for the save before editing. Production can still record actual durations.
 - If a save is rejected after access changes, the app restores the shared version and offers a JSON download of the blocked edits.
