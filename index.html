@@ -105,6 +105,17 @@ html[data-theme="light"] #rowMenu,html[data-theme="light"] #rowMenu :is(button,s
 #rows input:read-only{cursor:default}
 #draftBackup{color:inherit}
 .liveControls[hidden]{display:none}
+#statusColors{display:grid;gap:10px;margin:16px 0}
+#statusColors label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0}
+#settingsPanel #statusColors input{width:44px;height:32px;cursor:pointer;padding:2px;margin:0}
+[data-workflow-status],html[data-theme="light"] #studio select[data-workflow-status],
+html[data-theme="light"] #rowMenu select[data-workflow-status]{
+  background:var(--status-bg);color:var(--status-fg);border-color:transparent;
+  font-weight:600;border-radius:5px;padding:5px 8px;opacity:1;
+}
+span[data-workflow-status]{display:inline-block;font-size:12px;line-height:1.3;max-width:100%}
+select[data-workflow-status] option{background:#fff;color:#172438}
+#liveQueue .statusStack{display:grid;justify-items:start;gap:5px}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -145,6 +156,12 @@ html[data-theme="light"] #rowMenu,html[data-theme="light"] #rowMenu :is(button,s
       </select>
     </div>
     <p id="rowHint">Saved on this browser.</p>
+  </section>
+  <section class="panel">
+    <h2>Production status colors</h2>
+    <div id="statusColors"></div>
+    <button id="resetStatusColors">Restore default colors</button>
+    <p id="statusColorMessage" role="status">Saved on this browser.</p>
   </section>
   <section class="panel">
     <h2>Account</h2>
@@ -195,7 +212,7 @@ html[data-theme="light"] #rowMenu,html[data-theme="light"] #rowMenu :is(button,s
       </div>
     </div>
   </div>
-</section><section id="homeView" class="workspace"><div class="hero"><div><small>NEWSROOM WORKSPACE</small><h2>Welcome to Rundown Studio</h2><p class="muted">Plan, prepare and take your next show on air.</p></div><button class="primary" id="homeNew">+ New rundown</button></div><div class="dashgrid" id="homeStats"></div><div class="panel"><div class="libtop"><h2>Recent rundowns</h2><button id="homeLibrary">Browse library</button></div><input type="text" id="homeSearch" placeholder="Search all rundowns…" style="width:100%;margin-bottom:12px"><div id="homeRecent"></div></div></section><section id="liveView" class="workspace hidden"><div class="hero"><div><small>LIVE PRODUCTION</small><h2 id="liveTitle"></h2><p id="liveState" class="muted"></p></div><button id="liveStart" class="primary">Start show</button></div><div class="dashgrid" id="liveMetrics"></div><div class="dashgrid"><div class="panel"><small>CURRENT STORY</small><h2 id="liveCurrent">—</h2><div id="liveClock" class="bigtime">0:00</div><p id="liveRemaining"></p><p id="liveCues" class="muted"></p></div><div class="panel"><small>UP NEXT</small><h2 id="liveNext">—</h2><p id="liveNextInfo"></p></div></div><div class="liveControls"><button id="liveTake" class="primary">Take next →</button><button id="liveSkip">Skip next</button><button id="liveEnd">End show</button><button id="liveReset">Reset session</button></div><div class="libtop">
+</section><section id="homeView" class="workspace"><div class="hero"><div><small>NEWSROOM WORKSPACE</small><h2>Welcome to Rundown Studio</h2><p class="muted">Plan, prepare and take your next show on air.</p></div><button class="primary" id="homeNew">+ New rundown</button></div><div class="dashgrid" id="homeStats"></div><div class="panel"><div class="libtop"><h2>Recent rundowns</h2><button id="homeLibrary">Browse library</button></div><input type="text" id="homeSearch" placeholder="Search all rundowns…" style="width:100%;margin-bottom:12px"><div id="homeRecent"></div></div></section><section id="liveView" class="workspace hidden"><div class="hero"><div><small>LIVE PRODUCTION</small><h2 id="liveTitle"></h2><p id="liveState" class="muted"></p></div><button id="liveStart" class="primary">Start show</button></div><div class="dashgrid" id="liveMetrics"></div><div class="dashgrid"><div class="panel"><small>CURRENT STORY</small><h2 id="liveCurrent">—</h2><span id="liveCurrentStatus"></span><div id="liveClock" class="bigtime">0:00</div><p id="liveRemaining"></p><p id="liveCues" class="muted"></p></div><div class="panel"><small>UP NEXT</small><h2 id="liveNext">—</h2><span id="liveNextStatus"></span><p id="liveNextInfo"></p></div></div><div class="liveControls"><button id="liveTake" class="primary">Take next →</button><button id="liveSkip">Skip next</button><button id="liveEnd">End show</button><button id="liveReset">Reset session</button></div><div class="libtop">
   <button id="toggleRundown" aria-expanded="true" aria-controls="runningOrder">Collapse rundown</button>
   <button id="fullRundown" aria-pressed="false" aria-controls="liveQueue">Full rundown</button>
 </div>
@@ -517,8 +534,11 @@ function refreshEditor(old, sameShow) {
         };
       });
       const status = tr.querySelector('.rowStatus');
-      if (status) status.textContent = workflow(item).status;
-      else tr.querySelector('select[aria-label^="Production status"]').value = workflow(item).status;
+      const control = status || tr.querySelector('select[aria-label^="Production status"]');
+      const value = workflow(item).status;
+      if (status) status.textContent = value;
+      else control.value = value;
+      paintStatus(control,value);
     }
     timing();
   }
@@ -678,6 +698,7 @@ function statusControl(story) {
     select.append(option);
   }
   select.value = workflow(story).status;
+  paintStatus(select,select.value);
   select.disabled = !isAdmin() || !!story.locked;
   select.setAttribute('aria-label','Production status '+story.page);
   select.onchange = () => {
@@ -719,6 +740,7 @@ function renderRows() {
       const status = document.createElement('span');
       status.className = 'rowStatus';
       status.textContent = workflow(s).status;
+      paintStatus(status,status.textContent);
       wf.append(status);
     } else {
       wf.append(statusControl(s));
@@ -869,12 +891,92 @@ function setEditorAccess(s) {
   for (const button of document.querySelectorAll('.format button')) button.disabled = !writable;
 }
 function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').textContent=s?s.page+' · '+s.slug:'No story selected';setEditorAccess(s);$('script').innerHTML=s?safeHTML(s.script):'';wordCount();renderWorkflow()}function wordCount(){let s=getStory(),t=s?$('script').innerText.replace(/\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,' ').trim():'',n=t?t.split(/\s+/).length:0;let sec=Math.ceil(n*60/(Number($('wpm').value)||150));$('words').textContent=n+' spoken words (approx.)';$('readtime').textContent='Estimated reading time: '+dur(sec);return sec}function renderAnchors(){const root=$('anchorRows');root.replaceChildren();state.anchors.forEach((a,i)=>{let row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';let cue=document.createElement('input');cue.type='text';cue.value=a.cue;cue.placeholder='Cue (e.g. ANCHOR 3)';cue.setAttribute('aria-label','Anchor cue '+(i+1));cue.oninput=()=>{a.cue=cue.value.replace(/[{}]/g,'');sync()};let name=document.createElement('input');name.type='text';name.value=a.name;name.placeholder='Assigned name';name.setAttribute('aria-label','Assigned anchor name '+(i+1));name.oninput=()=>{a.name=name.value;sync()};let remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{state.anchors.splice(i,1);sync();renderAnchors()};row.append(cue,name,remove);root.append(row)})}function render(){renderAnchors(); $('showName').value=state.name;$('air').value=state.air;$('end').value=state.end;renderRows();renderEditor()}
-const workflowStatuses=['Not started','Writing','Editing','Needs review','Approved'];
+const defaultStatusColors = Object.freeze({
+  'Not started': '#64748b',
+  'Writing': '#2563eb',
+  'Editing': '#7c3aed',
+  'Needs review': '#f5b942',
+  'Approved': '#15803d'
+});
+const workflowStatuses = Object.keys(defaultStatusColors);
+const statusColorKey = 'rundown-studio-status-colors-v1';
+const statusColors = {...defaultStatusColors};
+try {
+  const saved = JSON.parse(localStorage.getItem(statusColorKey));
+  for (const status of workflowStatuses) {
+    if (typeof saved?.[status] === 'string' && /^#[0-9a-f]{6}$/i.test(saved[status])) statusColors[status] = saved[status];
+  }
+} catch {}
+
+// Choose the higher-contrast text color for any custom background.
+function statusTextColor(hex) {
+  const channels = [1,3,5].map(i => {
+    const value = parseInt(hex.slice(i,i+2),16)/255;
+    return value <= 0.04045 ? value/12.92 : ((value+0.055)/1.055)**2.4;
+  });
+  const luminance = 0.2126*channels[0]+0.7152*channels[1]+0.0722*channels[2];
+  return luminance > Math.sqrt(1.05*0.05)-0.05 ? '#000000' : '#ffffff';
+}
+
+function paintStatus(element, status) {
+  const color = Object.hasOwn(statusColors,status) ? statusColors[status] : null;
+  if (!color) {
+    delete element.dataset.workflowStatus;
+    element.style.removeProperty('--status-bg');
+    element.style.removeProperty('--status-fg');
+    return;
+  }
+  element.dataset.workflowStatus = status;
+  element.style.setProperty('--status-bg',color);
+  element.style.setProperty('--status-fg',statusTextColor(color));
+}
+
+function statusBadge(status) {
+  const badge = document.createElement('span');
+  badge.textContent = status;
+  paintStatus(badge,status);
+  return badge;
+}
+
+function setupStatusColors() {
+  const pickers = new Map();
+  const save = () => {
+    try {
+      localStorage.setItem(statusColorKey,JSON.stringify(statusColors));
+      $('statusColorMessage').textContent = 'Saved on this browser.';
+    } catch {
+      $('statusColorMessage').textContent = 'Colors apply until this page is closed.';
+    }
+    for (const element of document.querySelectorAll('[data-workflow-status]')) {
+      paintStatus(element,element.dataset.workflowStatus);
+    }
+  };
+  for (const status of workflowStatuses) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = statusColors[status];
+    input.setAttribute('aria-label',status+' color');
+    input.oninput = () => {
+      statusColors[status] = input.value;
+      save();
+    };
+    pickers.set(status,input);
+    label.append(statusBadge(status),input);
+    $('statusColors').append(label);
+  }
+  $('resetStatusColors').onclick = () => {
+    Object.assign(statusColors,defaultStatusColors);
+    for (const [status,input] of pickers) input.value = statusColors[status];
+    save();
+  };
+}
+
 const checkNames={script:'Script ready',graphics:'Graphics ready / N/A',video:'VTR ready / N/A'};
 function cleanWorkflow(w){return {status:workflowStatuses.includes(w?.status)?w.status:'Not started',checks:Object.fromEntries(Object.keys(checkNames).map(k=>[k,!!w?.checks?.[k]])),notes:String(w?.notes||'')}}
 function workflow(s){return s.workflow||cleanWorkflow()}
 function ready(s){let w=workflow(s);return w.status==='Approved'&&Object.keys(checkNames).every(k=>w.checks[k])}
-function renderWorkflow(){let s=getStory(),sel=$('storyStatus');sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=$('workflowNotes').disabled=!isAdmin()||!canWrite(s);$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';return}let w=workflow(s);sel.value=w.status;$('workflowNotes').value=w.notes;sel.onchange=()=>{s.workflow=w;w.status=sel.value;sync();renderRows()};$('workflowNotes').oninput=()=>{s.workflow=w;w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.disabled=!isAdmin()||!canWrite(s);c.checked=!!w.checks[k];c.onchange=()=>{s.workflow=w;w.checks[k]=c.checked;sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
+function renderWorkflow(){let s=getStory(),sel=$('storyStatus');sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=$('workflowNotes').disabled=!isAdmin()||!canWrite(s);$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';paintStatus(sel,null);return}let w=workflow(s);sel.value=w.status;paintStatus(sel,w.status);$('workflowNotes').value=w.notes;sel.onchange=()=>{s.workflow=w;w.status=sel.value;paintStatus(sel,w.status);sync();renderRows()};$('workflowNotes').oninput=()=>{s.workflow=w;w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.disabled=!isAdmin()||!canWrite(s);c.checked=!!w.checks[k];c.onchange=()=>{s.workflow=w;w.checks[k]=c.checked;sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
 let view='home';
 function showView(v){if(rowMenu.open)rowMenu.close();if(v!=='edit')closeEditor();view=v;for(let x of ['home','edit','live','library']){$(x+'View').classList.toggle('hidden',x!==v);$(x+'Btn').classList.toggle('navactive',x===v)}if(v==='library')renderLibrary();if(v==='home')renderHome();if(v==='live')renderLive();if(v==='edit')render()}
 function metric(root,label,value){let e=document.createElement('div');e.className='panel';let a=document.createElement('small');a.textContent=label;let b=document.createElement('div');b.className='metric';b.textContent=value;e.append(a,b);root.append(e)}
@@ -905,6 +1007,24 @@ function reviewScript(id) {
   }
 }
 
+function productionStatus(story, production) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'statusStack';
+  wrapper.append(statusBadge(workflow(story).status));
+  const stateLabel = story.id === production.current ? 'ON AIR'
+    : production.completed.includes(story.id) ? 'Completed'
+    : production.skipped.includes(story.id) ? 'Skipped'
+    : story.floated ? 'Floated'
+    : ready(story) ? 'Ready'
+    : workflow(story).status === 'Approved' ? 'Checks pending' : '';
+  if (stateLabel) {
+    const note = document.createElement('small');
+    note.textContent = stateLabel;
+    wrapper.append(note);
+  }
+  return wrapper;
+}
+
 function renderProductionTable(queue, production) {
   const table = document.createElement('table');
   table.setAttribute('aria-label','Production rundown');
@@ -931,10 +1051,8 @@ function renderProductionTable(queue, production) {
     button.dataset.story = story.id;
     button.setAttribute('aria-label','Review script for '+story.page+' '+story.slug);
     row.insertCell().append(button);
-    const status = current ? 'ON AIR' : production.completed.includes(story.id) ? 'Completed'
-      : production.skipped.includes(story.id) ? 'Skipped' : story.floated ? 'Floated'
-      : ready(story) ? 'Ready' : workflow(story).status;
-    for (const value of [status,...fields.map(([key])=>story[key]),story.floated?'—':clock(front),story.floated?'—':clock(back)]) {
+    row.insertCell().append(productionStatus(story,production));
+    for (const value of [...fields.map(([key])=>story[key]),story.floated?'—':clock(front),story.floated?'—':clock(back)]) {
       row.insertCell().textContent = value || '—';
     }
     if (!story.floated) {
@@ -949,13 +1067,29 @@ function renderProductionTable(queue, production) {
 }
 
 function renderLive(clockOnly = false){let p=session(),s=currentLive(),next=upcoming()[0],now=Date.now();$('liveTitle').textContent=state.name;$('liveState').textContent=p.running?'● ON AIR':p.ended?'Show ended':'Ready to start';$('liveCurrent').textContent=s?s.page+' · '+s.slug:'—';$('liveClock').textContent=dur(s&&p.running?elapsed(p.storyStart,now):0);let remaining=s?seconds(s.est)-elapsed(p.storyStart,now):0;$('liveRemaining').textContent=s?(remaining<0?'Over by ':'Remaining ')+dur(Math.abs(remaining)):'No current story';$('liveRemaining').className=remaining<0?'wf-warn':'';$('liveCues').textContent=s?[s.shot,s.effect,s.graphic,s.vtr].filter(Boolean).join(' · '):'';$('liveNext').textContent=next?next.page+' · '+next.slug:'End of show';$('liveNextInfo').textContent=next?next.est+' estimated · '+(ready(next)?'Ready':workflow(next).status+' / checks pending'):'';let root=$('liveMetrics');root.replaceChildren();let total=p.started?elapsed(p.started,p.running?now:p.ended||now):0, target=seconds(state.end)-seconds(state.air);if(target<0)target+=86400;let predicted=total+(p.running&&s?Math.max(0,remaining):0)+upcoming().reduce((a,x)=>a+seconds(x.est),0);metric(root,'Show elapsed',dur(total));metric(root,'Recorded actuals',dur(state.stories.filter(x=>p.completed.includes(x.id)).reduce((a,x)=>a+seconds(x.actual),0)));metric(root,p.ended?'Final over / under':'Projected over / under',( (p.ended?total:predicted)-target>0?'+':'')+dur((p.ended?total:predicted)-target));metric(root,'Stories ready',active().filter(ready).length+' / '+active().length);$('liveStart').disabled=p.running||!!p.ended||!active().length;$('liveTake').disabled=!p.running;$('liveTake').textContent=next?'Take next →':'Finish show';$('liveSkip').disabled=!p.running||!next;$('liveEnd').disabled=!p.running;$('liveReset').disabled=p.running||!p.started;if(clockOnly)return;
+for (const [id,story] of [['liveCurrentStatus',s],['liveNextStatus',next]]) {
+  const label = $(id);
+  label.textContent = story ? workflow(story).status : '';
+  paintStatus(label,label.textContent);
+}
 const queue = $('liveQueue');
 if ($('fullRundown').getAttribute('aria-pressed') === 'true') {
   renderProductionTable(queue, p);
   reviewScript(reviewId);
   return;
 }
-queue.replaceChildren();for(let x of state.stories){let row=document.createElement('div');row.className='queueRow'+(x.id===p.current?' onair':'');let status=x.id===p.current?'ON AIR':p.completed.includes(x.id)?'Completed':p.skipped.includes(x.id)?'Skipped':x.floated?'Floated':ready(x)?'Ready':workflow(x).status;for(let t of [x.page,x.slug,status,'Est '+(x.est||'—'),'Act '+(x.actual||'—')]){let e=document.createElement('span');e.textContent=t;row.append(e)}const review = libButton('Review',()=>{
+queue.replaceChildren();for(let x of state.stories){let row=document.createElement('div');row.className='queueRow'+(x.id===p.current?' onair':'');for (const value of [x.page,x.slug]) {
+  const cell = document.createElement('span');
+  cell.textContent = value;
+  row.append(cell);
+}
+row.append(productionStatus(x,p));
+for (const value of ['Est '+(x.est||'—'),'Act '+(x.actual||'—')]) {
+  const cell = document.createElement('span');
+  cell.textContent = value;
+  row.append(cell);
+}
+const review = libButton('Review',()=>{
   reviewScript(x.id);
   $('reviewText').focus({preventScroll:true});
   if (window.matchMedia('(max-width: 1000px)').matches) $('reviewTitle').scrollIntoView({block:'start'});
@@ -1007,7 +1141,7 @@ $('copyPrompter').onclick=async()=>{
   } catch {
     prompt('Copy this link for a signed-in prompter device',link);
   }
-};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='rundown.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let raw=JSON.parse(await e.target.files[0].text());if(!Array.isArray(raw.stories))throw Error();let imported={anchors:normalizeAnchors(raw.anchors),name:String(raw.name||'Imported show'),air:String(raw.air||'17:00:00'),end:String(raw.end||'17:30:00'),anchors:normalizeAnchors(raw.anchors),stories:raw.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s})};let r={id:uid(),folder:folderView,data:imported,updated:Date.now()};library.rundowns.push(r);saveLibraryUI();activateRundown(r.id)}catch{alert('Invalid rundown file.')}finally{e.target.value=''}};setupLibrary();render();setupWorkspace()}
+};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='rundown.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let raw=JSON.parse(await e.target.files[0].text());if(!Array.isArray(raw.stories))throw Error();let imported={anchors:normalizeAnchors(raw.anchors),name:String(raw.name||'Imported show'),air:String(raw.air||'17:00:00'),end:String(raw.end||'17:30:00'),anchors:normalizeAnchors(raw.anchors),stories:raw.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s})};let r={id:uid(),folder:folderView,data:imported,updated:Date.now()};library.rundowns.push(r);saveLibraryUI();activateRundown(r.id)}catch{alert('Invalid rundown file.')}finally{e.target.value=''}};setupStatusColors();setupLibrary();render();setupWorkspace()}
 publishChange = startStudioSync({snapshot, apply:applyShared, initial:initialLibrary, status:setSyncStatus, readOnly:isPrompt, resolve:resolveConflict, access:updateAccess, rejected:rejectedEdit});
 </script>
 
