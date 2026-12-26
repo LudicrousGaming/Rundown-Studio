@@ -72,6 +72,8 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 .productionDesk.full tr.onair td{background:color-mix(in srgb,#e34a4a 18%,transparent)}
 .productionDesk.full th{position:sticky;top:0;z-index:2}
 .productionDesk.full .reviewPanel{position:static}
+.productionDesk.collapsed{grid-template-columns:minmax(0,1fr)}
+.productionDesk.collapsed .reviewPanel{position:static}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -142,10 +144,11 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
     </div>
   </div>
 </section><section id="homeView" class="workspace"><div class="hero"><div><small>NEWSROOM WORKSPACE</small><h2>Welcome to Rundown Studio</h2><p class="muted">Plan, prepare and take your next show on air.</p></div><button class="primary" id="homeNew">+ New rundown</button></div><div class="dashgrid" id="homeStats"></div><div class="panel"><div class="libtop"><h2>Recent rundowns</h2><button id="homeLibrary">Browse library</button></div><input type="text" id="homeSearch" placeholder="Search all rundowns…" style="width:100%;margin-bottom:12px"><div id="homeRecent"></div></div></section><section id="liveView" class="workspace hidden"><div class="hero"><div><small>LIVE PRODUCTION</small><h2 id="liveTitle"></h2><p id="liveState" class="muted"></p></div><button id="liveStart" class="primary">Start show</button></div><div class="dashgrid" id="liveMetrics"></div><div class="dashgrid"><div class="panel"><small>CURRENT STORY</small><h2 id="liveCurrent">—</h2><div id="liveClock" class="bigtime">0:00</div><p id="liveRemaining"></p><p id="liveCues" class="muted"></p></div><div class="panel"><small>UP NEXT</small><h2 id="liveNext">—</h2><p id="liveNextInfo"></p></div></div><div class="liveControls"><button id="liveTake" class="primary">Take next →</button><button id="liveSkip">Skip next</button><button id="liveEnd">End show</button><button id="liveReset">Reset session</button></div><div class="libtop">
+  <button id="toggleRundown" aria-expanded="true" aria-controls="runningOrder">Collapse rundown</button>
   <button id="fullRundown" aria-pressed="false" aria-controls="liveQueue">Full rundown</button>
 </div>
 <div class="productionDesk" id="productionDesk">
-  <section class="panel">
+  <section class="panel" id="runningOrder">
     <h2>Running order</h2>
     <div id="liveQueue"></div>
   </section>
@@ -383,6 +386,15 @@ queue.append(row)}
 reviewScript(reviewId);
 }
 function setupWorkspace(){
+$('toggleRundown').onclick = () => {
+  const button = $('toggleRundown');
+  const collapsed = button.getAttribute('aria-expanded') === 'true';
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.textContent = collapsed ? 'Expand rundown' : 'Collapse rundown';
+  $('runningOrder').hidden = collapsed;
+  $('fullRundown').hidden = collapsed;
+  $('productionDesk').classList.toggle('collapsed', collapsed);
+};
 $('fullRundown').onclick = () => {
   const button = $('fullRundown');
   const full = button.getAttribute('aria-pressed') !== 'true';
