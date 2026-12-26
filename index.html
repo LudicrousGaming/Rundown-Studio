@@ -64,9 +64,13 @@ html[data-theme="light"] #scriptDialog{background:#f3f5f9}
 .productionDesk button[aria-pressed="true"]{outline:2px solid #5586e5;outline-offset:1px}
 @media(max-width:1000px){.productionDesk{grid-template-columns:minmax(0,1fr)}.reviewPanel{position:static}}
 @media(max-width:650px){.productionDesk .queueRow{grid-template-columns:44px minmax(0,1fr) auto}}
+html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#172438;border-color:#bcc9da}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
-  <h1>Settings</h1>
+  <div class="libtop">
+    <h1>Settings</h1>
+    <button id="openAbout">About</button>
+  </div>
   <section class="panel">
     <h2>Appearance</h2>
     <div class="appearanceRow"><label for="themeChoice">Appearance</label><select id="themeChoice"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select><small id="themeStatus" aria-live="polite"></small></div>
@@ -100,7 +104,15 @@ html[data-theme="light"] #scriptDialog{background:#f3f5f9}
     <p id="accountStatus" role="status"></p>
   </section>
 </main>
-<main id="studio"><header><div><h1>Rundown Studio <small> / ALPHA 08</small></h1><small>Production control · Script & teleprompter</small></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button id="export">Export JSON</button> <button id="import">Import</button> <button class="primary" id="open">↗ Open prompter</button><input type="file" id="importFile" accept="application/json" hidden></div></header><section id="libraryView" class="workspace hidden">
+<main id="aboutView" class="workspace hidden">
+  <button id="backSettings">← Back to settings</button>
+  <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
+    <h1>About Rundown Studio</h1>
+    <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
+    <p>Version <strong>V1.8.0</strong></p>
+  </section>
+</main>
+<main id="studio"><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button id="export">Export JSON</button> <button id="import">Import</button> <button class="primary" id="open">↗ Open prompter</button><input type="file" id="importFile" accept="application/json" hidden></div></header><section id="libraryView" class="workspace hidden">
   <div class="hero">
     <div><h2>Rundown library</h2><p id="librarySummary" class="muted"></p></div>
     <div class="libraryActions">
@@ -194,6 +206,16 @@ $('settings').onclick=()=>{
   $('settingsPanel').classList.remove('hidden');
   $('signOut').hidden=session().running;
   $('returnStudio').focus();
+};
+$('openAbout').onclick=()=>{
+  $('settingsPanel').classList.add('hidden');
+  $('aboutView').classList.remove('hidden');
+  $('backSettings').focus();
+};
+$('backSettings').onclick=()=>{
+  $('aboutView').classList.add('hidden');
+  $('settingsPanel').classList.remove('hidden');
+  $('openAbout').focus();
 };
 $('returnStudio').onclick=()=>{
   $('settingsPanel').classList.add('hidden');
