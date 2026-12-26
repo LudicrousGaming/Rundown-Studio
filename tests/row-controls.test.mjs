@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const part = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const code = part('function storyAccess(', 'function rejectedEdit(') +
+  part('const rowControlKey', 'function move(i,d)');
+function element(tag='div') {
+  return {tag,children:[],style:{},classList:{toggle(){}},setAttribute(){},
+    append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
+    closest(){return this},querySelector(tag){return this.children.find(c=>c.tag===tag)},
+    focus(){},showModal(){this.open=true},close(){this.open=false},
+    offsetWidth:260,offsetHeight:310,getBoundingClientRect(){return {top:10,left:10}}};
+}
+const nodes = new Map();
+const $ = id => {
+  if (!nodes.has(id)) nodes.set(id,element());
+  return nodes.get(id);
+};
+$('rowMoveMode').value = 'arrows';
+$('rowControls').value = 'fixed';
+let saved = {};
+const storage = {getItem:key=>saved[key],setItem:(key,value)=>saved[key]=value};
+const story={id:'a',page:'A1',slug:'Open',locked:false};
+const account={id:'a',role:'admin',members:[{id:'a',displayName:'Alex'},{id:'b',displayName:null}]};
+const state={stories:[story]};
+const controls = new Function('$','document','window','localStorage','account','state','isAdmin','canWrite','libButton','addDragHandle','workflowStatuses','workflow','fields','selected','timing','sync','renderEditor',code+';return {renderRows,openRowMenu}')(
+  $,{createElement:element},{innerWidth:800,innerHeight:600},storage,account,state,
+  ()=>account.role==='admin',s=>!s.locked && account.role==='admin',
+  (text,fn)=>({...element('button'),textContent:text,onclick:fn}),
+  parent=>parent.append({...element('button'),textContent:'⠿'}),['Writing'],()=>({status:'Writing'}),[],null,()=>{},()=>{},()=>{}
+);
+const row = ()=>$('rows').children[0];
+const actions = ()=>row().children[0].children;
+controls.renderRows();
+assert.equal(actions().at(-1).children[0].children[1].textContent,'Alex');
+assert.match(actions().at(-1).children[0].children[2].textContent,/Unnamed writer/);
+assert.equal(actions().at(-1).children[1].textContent,'🔓');
+$('rowControls').value='menu';
+$('rowControls').onchange();
+assert.deepEqual(actions().map(x=>x.textContent),['⠿','✎']);
+assert.equal($('movePreference').hidden,true);
+row().oncontextmenu({preventDefault(){},clientX:795,clientY:590});
+assert.equal($('rowMenu').style.left,'532px');
+assert.equal($('rowMenu').style.top,'282px');
+const menu = $('rowMenuActions').children;
+assert.ok(menu.some(x=>x.textContent==='Move up'));
+assert.ok(menu.some(x=>x.textContent==='Delete story'));
+menu.at(-2).children[1].onclick();
+assert.equal(story.locked,true);
+assert.equal($('rowMenu').open,false);
+assert.deepEqual(actions().map(x=>x.textContent),['✎']);
+row().onkeydown({key:'F10',shiftKey:true,preventDefault(){}});
+assert.equal($('rowMenuActions').children.at(-2).children[1].textContent,'Unlock');
+assert.equal($('rowMenuActions').children.at(-2).children[0].disabled,true);
+account.role='student';
+controls.renderRows();
+row().oncontextmenu({preventDefault(){}});
+assert.equal($('rowMenuActions').children.some(x=>x.textContent==='Delete story'),false);
+assert.equal($('rowMenuActions').children.at(-1).children[0].disabled,true);
+console.log('Fixed and menu layouts, writer names, edge positioning and locked access passed.');

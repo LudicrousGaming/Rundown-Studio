@@ -97,22 +97,26 @@ export default async function workspace(request) {
   const user = await getUser();
   if (!user?.id || !user.email) return json({ error: 'Sign in required' }, 401);
   const db = getDatabase();
+  const name = [user.userMetadata?.full_name, user.name].find(value =>
+    typeof value === 'string' && value.trim() && !value.includes('@'));
+  const displayName = name?.trim().slice(0,100) || null;
   // Only verified Identity claims authorize writes. The roster is for writer selection.
   const role = Array.isArray(user.roles) && user.roles.includes('admin') ? 'admin' : 'student';
   if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
   if (request.method === 'PUT') verifyRequestOrigin(request);
   await db.sql`
     WITH changed AS (
-      INSERT INTO studio_members (id,email,role) VALUES (${user.id},${user.email},${role})
-      ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, role=EXCLUDED.role
+      INSERT INTO studio_members (id,email,role,display_name) VALUES (${user.id},${user.email},${role},${displayName})
+      ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, role=EXCLUDED.role, display_name=EXCLUDED.display_name
       WHERE studio_members.email <> EXCLUDED.email OR studio_members.role <> EXCLUDED.role
+        OR studio_members.display_name IS DISTINCT FROM EXCLUDED.display_name
       RETURNING id
     )
     UPDATE studio_workspace SET revision=revision+1 WHERE id=1 AND EXISTS (SELECT 1 FROM changed)`;
   const since = Number(new URL(request.url).searchParams.get('since') ?? -1);
   const [row] = await db.sql`
-    SELECT revision,library,(SELECT jsonb_agg(jsonb_build_object('id',id,'email',email,'role',role)
-      ORDER BY email) FROM studio_members) AS members
+    SELECT revision,library,(SELECT jsonb_agg(jsonb_build_object('id',id,'displayName',display_name,'role',role)
+      ORDER BY display_name NULLS LAST, id) FROM studio_members) AS members
     FROM studio_workspace WHERE id=1 AND revision <> ${request.method==='GET' ? since : -1}`;
   if (!row) return new Response(null, { status: 204, headers });
   const member = {id:user.id,role};
