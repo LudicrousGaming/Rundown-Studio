@@ -231,7 +231,7 @@ function storyAccess(story) {
     empty.value = '';
     empty.textContent = 'Unassigned';
     select.append(empty);
-    for (const member of account.members.filter(m=>m.role==='student'||m.id===story.assigneeId)) {
+    for (const member of account.members) {
       const option = document.createElement('option');
       option.value = member.id;
       option.textContent = member.email;
