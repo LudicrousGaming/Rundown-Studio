@@ -83,9 +83,54 @@ account = student;
 story(draft).assigneeId = student.id;
 story(draft).slug = 'Updated';
 assert.equal((await put(draft)).status,200);
+// Preserve the legacy assignment and add a second student.
+account = editor;
+const shared = structuredClone(record.library);
+delete story(shared).assigneeId;
+story(shared).assigneeIds = [student.id,other.id];
+assert.equal((await put(shared)).status,200);
+account = other;
+story(shared).script = 'Second writer';
+assert.equal((await put(shared)).status,200);
+account = student;
+story(shared).slug = 'Joint story';
+assert.equal((await put(shared)).status,200);
+const escalation = structuredClone(shared);
+story(escalation).assigneeIds = [student.id];
+assert.equal((await put(escalation)).status,403);
+account = editor;
+for (const ids of [[student.id,student.id],[student.id,42],[''],null]) {
+  const bad = structuredClone(shared);
+  story(bad).assigneeIds = ids;
+  assert.equal((await put(bad)).status,400);
+}
+const unknown = structuredClone(shared);
+story(unknown).assigneeIds = [student.id,'unknown'];
+assert.equal((await put(unknown)).status,403);
+const lockedShared = structuredClone(shared);
+story(lockedShared).locked = true;
+assert.equal((await put(lockedShared)).status,200);
+for (const writer of [student,other]) {
+  account = writer;
+  const blocked = structuredClone(lockedShared);
+  story(blocked).script = 'Locked write';
+  assert.equal((await put(blocked)).status,403);
+}
+account = editor;
+story(lockedShared).locked = false;
+assert.equal((await put(lockedShared)).status,200);
+story(shared).assigneeIds = [student.id];
+assert.equal((await put(shared)).status,200);
+account = other;
+story(shared).script = 'Removed writer';
+assert.equal((await put(shared)).status,403);
+account = student;
+story(shared).script = 'Remaining writer';
+assert.equal((await put(shared)).status,200);
+Object.assign(draft,structuredClone(shared));
 const stale = record.revision;
 for (const change of [
-  s=>s.locked=true, s=>s.assigneeId=other.id, s=>s.actual='1:00',
+  s=>s.locked=true, s=>s.assigneeIds=[other.id], s=>s.actual='1:00',
   s=>s.workflow={status:'Approved',notes:'',checks:{}}
 ]) {
   const altered = structuredClone(draft);
@@ -106,7 +151,7 @@ assert.equal((await put(draft)).status,403);
 account = editor;
 assert.equal((await put(draft)).status,403);
 const reassigned = structuredClone(locked);
-story(reassigned).assigneeId = editor.id;
+story(reassigned).assigneeIds = [editor.id];
 assert.equal((await put(reassigned)).status,403);
 story(locked).locked = false;
 assert.equal((await put(locked)).status,200);
