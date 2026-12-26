@@ -1,1 +1,1 @@
-{"private":true,"dependencies":{"@netlify/identity":"latest"}}
+{"private":true,"dependencies":{"@netlify/identity":"latest"},"devDependencies":{"esbuild":"0.25.12"}}
