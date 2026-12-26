@@ -34,31 +34,99 @@ function validLibrary(value) {
       typeof show.end === 'string' && Array.isArray(show.anchors) &&
       show.anchors.every(a => typeof a?.cue === 'string' && typeof a.name === 'string') &&
       validList(show.stories, s =>
+        (s.locked === undefined || typeof s.locked === 'boolean') &&
+        (s.assigneeId === undefined || s.assigneeId === null || typeof s.assigneeId === 'string') &&
         ['page','slug','script','actual','est'].every(key => typeof s[key] === 'string') &&
+        [...writingFields].every(key => s[key] === undefined || typeof s[key] === 'string') &&
         (!s.workflow || (typeof s.workflow.status === 'string' && typeof s.workflow.notes === 'string' &&
           s.workflow.checks && typeof s.workflow.checks === 'object'))) &&
       (!show.production || ['completed','skipped'].every(key => Array.isArray(show.production[key])));
   });
 }
 
+const writingFields = new Set([
+  'page','slug','writer','editor','segment','talent','shot','effect','graphic','vtr',
+  'notes','file','est','script'
+]);
+
+// PostgreSQL jsonb can reorder keys. Compare values, including missing fields.
+function equal(a,b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b,k) && equal(a[k],b[k]));
+}
+
+function sameExcept(a,b,allowed) {
+  return [...new Set([...Object.keys(a),...Object.keys(b)])].every(key =>
+    allowed.has(key) || (Object.hasOwn(a,key) === Object.hasOwn(b,key) && equal(a[key],b[key])));
+}
+
+function permitted(before, after, member, members) {
+  const admin = member.role === 'admin';
+  const students = new Set(members.filter(m=>m.role==='student').map(m=>m.id));
+  if (!admin && (!equal(before.folders,after.folders) ||
+      !equal(before.rundowns.map(r=>r.id),after.rundowns.map(r=>r.id)))) return false;
+  for (const show of after.rundowns) {
+    const old = before.rundowns.find(r=>r.id===show.id);
+    if (!admin && (!old || !sameExcept(old,show,new Set(['data','updated'])) ||
+        !sameExcept(old.data,show.data,new Set(['stories'])) ||
+        !equal(old.data.stories.map(s=>s.id),show.data.stories.map(s=>s.id)))) return false;
+    for (const story of show.data.stories) {
+      const previous = old?.data.stories.find(s=>s.id===story.id);
+      if (story.assigneeId && story.assigneeId !== previous?.assigneeId && !students.has(story.assigneeId)) return false;
+      if (!admin && !equal(previous,story)) {
+        if (!previous || previous.locked || previous.assigneeId !== member.id ||
+            !sameExcept(previous,story,writingFields)) return false;
+      }
+    }
+  }
+  for (const show of before.rundowns) {
+    const next = after.rundowns.find(r=>r.id===show.id);
+    for (const story of show.data.stories) {
+      if (!story.locked) continue;
+      const updated = next?.data.stories.find(s=>s.id===story.id);
+      // A locked story must be unlocked in its own save before editing or deleting it.
+      if (!updated || !sameExcept(story,updated,new Set(['locked','actual']))) return false;
+    }
+  }
+  return true;
+}
+
 export default async function workspace(request) {
   const user = await getUser();
-  if (!user?.id) return json({ error: 'Sign in required' }, 401);
+  if (!user?.id || !user.email) return json({ error: 'Sign in required' }, 401);
   const db = getDatabase();
-  if (request.method === 'GET') {
-    const since = Number(new URL(request.url).searchParams.get('since') ?? -1);
-    const [row] = await db.sql`SELECT revision, library FROM studio_workspace WHERE id=1 AND revision <> ${since}`;
-    return row ? json(row) : new Response(null, { status: 204, headers });
-  }
-  if (request.method !== 'PUT') return json({ error: 'Method not allowed' }, 405);
-  verifyRequestOrigin(request);
+  // Only verified Identity claims authorize writes. The roster is for writer selection.
+  const role = Array.isArray(user.roles) && user.roles.includes('admin') ? 'admin' : 'student';
+  if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
+  if (request.method === 'PUT') verifyRequestOrigin(request);
+  await db.sql`
+    WITH changed AS (
+      INSERT INTO studio_members (id,email,role) VALUES (${user.id},${user.email},${role})
+      ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, role=EXCLUDED.role
+      WHERE studio_members.email <> EXCLUDED.email OR studio_members.role <> EXCLUDED.role
+      RETURNING id
+    )
+    UPDATE studio_workspace SET revision=revision+1 WHERE id=1 AND EXISTS (SELECT 1 FROM changed)`;
+  const since = Number(new URL(request.url).searchParams.get('since') ?? -1);
+  const [row] = await db.sql`
+    SELECT revision,library,(SELECT jsonb_agg(jsonb_build_object('id',id,'email',email,'role',role)
+      ORDER BY email) FROM studio_members) AS members
+    FROM studio_workspace WHERE id=1 AND revision <> ${request.method==='GET' ? since : -1}`;
+  if (!row) return new Response(null, { status: 204, headers });
+  const member = {id:user.id,role};
+  const access = {...member,members:role==='admin'?row.members:[]};
+  const current = {revision:row.revision,library:row.library,access};
+  if (request.method === 'GET') return json(current);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
-    return json({ error: 'Expected JSON' }, 415);
+    return json({error:'Expected JSON'},415);
   }
-  const body = await request.json().catch(() => null);
-  if (!Number.isSafeInteger(body?.revision) || !validLibrary(body.library)) {
-    return json({ error: 'Invalid rundown data' }, 400);
-  }
+  const body = await request.json().catch(()=>null);
+  if (!Number.isSafeInteger(body?.revision)) return json({error:'Invalid revision'},400);
+  if (body.revision !== row.revision) return json(current,409);
+  if (!validLibrary(body.library)) return json({error:'Invalid rundown data'},400);
+  if (!permitted(row.library,body.library,member,row.members)) return json({...current,error:'Story access changed'},403);
   const [result] = await db.sql`
     UPDATE studio_workspace
     SET library = ${JSON.stringify(body.library)}::jsonb, revision = revision + 1,
@@ -66,6 +134,5 @@ export default async function workspace(request) {
     WHERE id = 1 AND revision = ${body.revision}
     RETURNING revision`;
   if (result) return json(result);
-  const [current] = await db.sql`SELECT revision, library FROM studio_workspace WHERE id=1`;
-  return json(current, 409);
+  return json({error:'Revision changed'},409);
 }

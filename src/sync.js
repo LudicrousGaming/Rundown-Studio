@@ -54,7 +54,7 @@ function mergeLibrary(base, local, remote, preferLocal = true) {
   return {library:merge(base,local,remote,'Library','root'),conflicts};
 }
 
-function startSync({snapshot, apply, status, initial, readOnly, resolve}) {
+function startSync({snapshot, apply, status, initial, readOnly, resolve, access, rejected}) {
   const endpoint = '/.netlify/functions/workspace';
   let base, revision = -1, pending = false, busy = false, timer, paused = false;
   const queueKey = 'rundown-pending-v1';
@@ -94,11 +94,29 @@ function startSync({snapshot, apply, status, initial, readOnly, resolve}) {
       if (response.status === 401) {
         status('Sign in again to resume sync.'); delay = 10000; return;
       }
+      if (response.status === 403 && writing) {
+        const data = await response.json();
+        if (!data.library) throw new Error('Access denied');
+        rejected?.(snapshot());
+        access?.(data.access);
+        base = data.library;
+        revision = data.revision;
+        pending = false;
+        apply(base);
+        checkpoint();
+        status('Edit blocked. Review your saved draft.');
+        return;
+      }
       if (!response.ok && response.status !== 409) {
         status('Sync failed ('+response.status+'). Changes are pending.'); delay = 5000; return;
       }
       if (response.status !== 204) {
         const data = await response.json();
+        if (response.status === 409 && !data.library) {
+          delay = 0;
+          return;
+        }
+        if (data.access) access?.(data.access);
         if (writing && response.ok) {
           revision = data.revision;
           base = sent;
@@ -134,7 +152,7 @@ function startSync({snapshot, apply, status, initial, readOnly, resolve}) {
           revision = data.revision;
           base = remote;
           pending = !readOnly && !same(result.library,remote);
-          if (!same(result.library,snapshot()) || readOnly) apply(result.library);
+          if (!same(result.library,snapshot()) || readOnly || data.access) apply(result.library);
         }
       }
       checkpoint();

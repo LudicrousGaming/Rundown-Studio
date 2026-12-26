@@ -2,33 +2,99 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../netlify/functions/workspace.mjs',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 let account = null, originVerified = false;
+const members = [];
 let record = {revision:0,library:{folders:[],rundowns:[]}};
 const db = {
   async sql(parts,...values) {
-    if (parts[0].includes('UPDATE')) {
+    const query = parts.join('?');
+    if (query.includes('INSERT INTO studio_members')) {
+      const [id,email,role] = values;
+      const existing = members.find(m=>m.id===id);
+      if (!existing || existing.role !== role) {
+        if (existing) existing.role = role;
+        else members.push({id,email,role});
+        record.revision++;
+      }
+      return [];
+    }
+    if (query.includes('UPDATE studio_workspace')) {
       const [library,user,revision] = values;
       assert.equal(user,account.id);
       if (revision !== record.revision) return [];
       record = {revision:revision+1,library:JSON.parse(library)};
       return [{revision:record.revision}];
     }
-    return values[0] === record.revision ? [] : [record];
+    return values[0] === record.revision ? [] : [{...record,members}];
   }
 };
 const handler = new Function('getDatabase','getUser','verifyRequestOrigin',source.replace('export default async function workspace','return async function workspace'))(
   ()=>db,()=>account,()=>{originVerified=true}
 );
 const url = 'https://example.test/.netlify/functions/workspace';
-const get = query => handler(new Request(url+query));
-const put = body => handler(new Request(url,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)}));
-assert.equal((await get('')).status,401);
-account = {id:'editor'};
-assert.equal((await get('?since=0')).status,204);
-const body = {revision:0,library:{folders:[],rundowns:[{id:'show',data:{name:'News',air:'17:00',end:'17:30',anchors:[],stories:[{id:'1',page:'A1',slug:'Open',script:'Hello',est:'0:30',actual:''}]}}]}};
-assert.equal((await put(body)).status,200);
+const get = (query='') => handler(new Request(url+query));
+const write = (method,body) => handler(new Request(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(body)}));
+const put = library => write('PUT',{revision:record.revision,library});
+const role = (id,role) => write('PATCH',{id,role,revision:record.revision});
+const story = library => library.rundowns[0].data.stories[0];
+const editor = {roles:['admin'],id:'editor',email:'editor@example.org'};
+const student = {userMetadata:{roles:['admin']},id:'writer',email:'writer@example.org'};
+const other = {id:'other',email:'other@example.org'};
+assert.equal((await get()).status,401);
+account = editor;
+assert.equal((await (await get()).json()).access.role,'admin');
+assert.equal((await get('?since='+record.revision)).status,204);
+const library = {folders:[],rundowns:[{id:'show',data:{name:'News',air:'17:00',end:'17:30',anchors:[],stories:[{id:'1',page:'A1',slug:'Open',script:'Hello',est:'0:30',actual:''}]}}]};
+assert.equal((await put(library)).status,200);
 assert.equal(originVerified,true);
-account = {id:'producer'};
-assert.equal((await put(body)).status,409);
-assert.equal((await get('?since=0')).status,200);
-assert.equal((await put({revision:1,library:{rundowns:[],folders:[]}})).status,400);
-console.log('Authenticated read, stale-write rejection and validation passed.');
+account = student;
+const access = (await (await get()).json()).access;
+assert.equal(access.role,'student');
+assert.deepEqual(access.members,[]);
+assert.equal((await role(student.id,'admin')).status,405);
+const draft = structuredClone(library);
+story(draft).script = 'My copy';
+assert.equal((await put(draft)).status,403);
+account = other;
+await get();
+account = {...other,roles:['admin']};
+assert.equal((await (await get()).json()).access.role,'admin');
+assert.equal((await role(student.id,'admin')).status,405);
+account = other;
+assert.equal((await (await get()).json()).access.role,'student');
+assert.equal((await put(draft)).status,403);
+account = editor;
+story(library).assigneeId = student.id;
+assert.equal((await put(library)).status,200);
+account = student;
+story(draft).assigneeId = student.id;
+story(draft).slug = 'Updated';
+assert.equal((await put(draft)).status,200);
+const stale = record.revision;
+for (const change of [
+  s=>s.locked=true, s=>s.assigneeId=other.id, s=>s.actual='1:00',
+  s=>s.workflow={status:'Approved',notes:'',checks:{}}
+]) {
+  const altered = structuredClone(draft);
+  change(story(altered));
+  assert.equal((await put(altered)).status,403);
+}
+account = other;
+story(draft).script = 'Other copy';
+assert.equal((await put(draft)).status,403);
+account = editor;
+const locked = structuredClone(record.library);
+story(locked).locked = true;
+assert.equal((await put(locked)).status,200);
+account = student;
+assert.equal((await write('PUT',{revision:stale,library:draft})).status,409);
+story(draft).locked = true;
+assert.equal((await put(draft)).status,403);
+account = editor;
+assert.equal((await put(draft)).status,403);
+story(locked).locked = false;
+assert.equal((await put(locked)).status,200);
+account = student;
+story(draft).locked = false;
+assert.equal((await put(draft)).status,200);
+assert.equal((await put({rundowns:[],folders:[]})).status,400);
+console.log('Role, assignment, locked row, stale revision and authorization checks passed.');

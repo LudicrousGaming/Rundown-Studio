@@ -80,6 +80,14 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 #rows .dragging{opacity:.55}
 #rows .dropBefore td{box-shadow:inset 0 3px #4d95ff}
 #rows .dropAfter td{box-shadow:inset 0 -3px #4d95ff}
+.storyAccess{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.storyAccess select{max-width:180px}
+#rows .storyAccess{margin-top:6px;font-size:12px}
+#rows tr.locked td{background-color:color-mix(in srgb,currentColor 7%,transparent)}
+#rows td:first-child,#thead th:first-child{min-width:265px}
+#rows input:read-only{cursor:default}
+#draftBackup{color:inherit}
+.liveControls[hidden]{display:none}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -117,6 +125,7 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
   <section class="panel">
     <h2>Account</h2>
     <p id="accountEmail">Loading account…</p>
+    <p id="accountRole"></p>
     <form id="profileForm">
       <label>Display name<input name="displayName" autocomplete="name" required maxlength="100"></label>
       <button disabled>Save name</button>
@@ -139,7 +148,7 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
-<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button id="export">Export JSON</button> <button id="import">Import</button> <button class="primary" id="open">↗ Open prompter</button> <button id="copyPrompter">Copy prompter link</button><input type="file" id="importFile" accept="application/json" hidden></div></header><section id="libraryView" class="workspace hidden">
+<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small> <a id="draftBackup" hidden download="unsaved-edits.json">Download blocked edits</a></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button id="export">Export JSON</button> <button id="import">Import</button> <button class="primary" id="open">↗ Open prompter</button> <button id="copyPrompter">Copy prompter link</button><input type="file" id="importFile" accept="application/json" hidden></div></header><section id="libraryView" class="workspace hidden">
   <div class="hero">
     <div><h2>Rundown library</h2><p id="librarySummary" class="muted"></p></div>
     <div class="libraryActions">
@@ -184,10 +193,79 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 <div class="panel">
 <div class="editorHeading">
   <h2 id="editorTitle">Select a story</h2>
+  <small id="editorAccess"></small>
   <button id="closeEditor">Back to rundown</button>
 </div><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><script src="/sync.js"></script>
 <script>
 const $=id=>document.getElementById(id),KEY='rundown-studio-v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),fields=[['page','Page',75],['slug','Story Slug',190],['writer','Writer',110],['editor','Editor',110],['segment','Segment',100],['talent','Talent',100],['shot','Shot',100],['effect','Effect',90],['graphic','Graphic',130],['vtr','VTR',100],['notes','Notes',180],['file','File',160],['est','Est. Duration',105],['actual','Actual',90]];const make=(page='A1',slug='New story')=>({id:uid(),page,slug,writer:'',editor:'',segment:'',talent:'',shot:'',effect:'',graphic:'',vtr:'',notes:'',file:'',est:'0:30',actual:'',script:'',floated:false});let state;try{state=JSON.parse(localStorage.getItem(KEY))}catch{} if(!state||!Array.isArray(state.stories))state={name:'Untitled newscast',air:'17:00:00',end:'17:30:00',stories:[{...make('A1','OPEN'),script:'{ANCHOR}\nGood evening and welcome to our newscast.\n[TAKE OPEN]',est:'0:20'}, {...make('A2','TOP STORY'),est:'1:30'}, {...make('B1','WEATHER'),est:'2:00'}]};const defaultAnchors=()=>[ {cue:'ANCHOR',name:''},{cue:'ANCHOR 1',name:''},{cue:'ANCHOR 2',name:''} ];function normalizeAnchors(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.cue==='string').map(x=>({cue:x.cue,name:String(x.name||'')})):defaultAnchors()}state.anchors=normalizeAnchors(state.anchors);let selected=state.stories[0]?.id; const isPrompt=new URLSearchParams(location.search).has('prompter');
+let account = {id:null,role:'student',members:[]};
+let accessChanged = false;
+let sharedReady = false;
+const isAdmin = () => account.role === 'admin';
+const canWrite = story => !!story && !story.locked && (isAdmin() || story.assigneeId === account.id && !!account.id);
+
+function updateAccess(next) {
+  if (!next || isPrompt) return;
+  accessChanged = account.id !== next.id || account.role !== next.role ||
+    JSON.stringify(account.members) !== JSON.stringify(next.members);
+  account = next;
+  if (!accessChanged) return;
+  $('accountRole').textContent = isAdmin() ? 'Admin' : 'Student';
+  for (const id of ['add','renumber','anchorSettings','homeNew','libNew','libNewFolder','libRestore','import','libBackup','export']) {
+    $(id).hidden = !isAdmin();
+  }
+  $('localBackup').hidden = !isAdmin() || !legacyLibrary;
+  for (const id of ['showName','air','end']) $(id).readOnly = !isAdmin();
+  $('liveStart').hidden = !isAdmin();
+  document.querySelector('.liveControls').hidden = !isAdmin();
+  if (!isAdmin()) $('anchorPanel').classList.add('hidden');
+}
+
+function storyAccess(story) {
+  const box = document.createElement('div');
+  box.className = 'storyAccess';
+  if (isAdmin()) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label','Assign writer for '+story.page);
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'Unassigned';
+    select.append(empty);
+    for (const member of account.members.filter(m=>m.role==='student'||m.id===story.assigneeId)) {
+      const option = document.createElement('option');
+      option.value = member.id;
+      option.textContent = member.email;
+      select.append(option);
+    }
+    select.value = story.assigneeId || '';
+    select.disabled = !!story.locked;
+    select.onchange = () => {
+      story.assigneeId = select.value || null;
+      sync();
+      renderRows();
+    };
+    const lock = libButton(story.locked?'Unlock':'Lock',()=>{
+      story.locked = !story.locked;
+      sync();
+      renderRows();
+      if (selected === story.id) renderEditor();
+    });
+    lock.setAttribute('aria-label',(story.locked?'Unlock ':'Lock ')+story.page);
+    box.append(select,lock);
+  } else {
+    box.textContent = story.locked ? 'Locked' : canWrite(story) ? 'Assigned to you' : 'Read only';
+  }
+  return box;
+}
+
+function rejectedEdit(draft) {
+  const link = $('draftBackup');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));
+  if (link.href) URL.revokeObjectURL(link.href);
+  link.href = url;
+  link.hidden = false;
+}
+
 const LIBKEY='rundown-studio-library-v1';let library,folderView=null;
 try{library=JSON.parse(localStorage.getItem(LIBKEY))}catch{}
 const storedLibrary = validLibrary(library);
@@ -214,14 +292,14 @@ const search = $('libSearch').value.trim().toLowerCase();
 $('librarySummary').textContent = library.rundowns.length+' rundowns · '+library.folders.length+' folders';
 $('libNewFolder').disabled = $('libNew').disabled = Boolean(search);
 $('libPath').hidden = Boolean(search);
-let path=$('libPath'),items=$('libItems');path.replaceChildren();items.replaceChildren();path.append(libButton('Library',()=>{folderView=null;$('libSearch').value='';renderLibrary()}));let chain=[],id=folderView,seen=new Set();while(id&&!seen.has(id)){seen.add(id);let f=library.folders.find(x=>x.id===id);if(!f)break;chain.unshift(f);id=f.parent}for(let f of chain){path.append(document.createTextNode(' / '),libButton(f.name,()=>{folderView=f.id;renderLibrary()}))}function row(name,meta,open,buttons,current=false){let el=document.createElement('div');el.className='librow'+(current?' current':'');let b=libButton(name,open);b.className='libname';let m=document.createElement('span');m.className='libmeta';m.textContent=meta;el.append(b,m,...buttons);items.append(el)}
+let path=$('libPath'),items=$('libItems');path.replaceChildren();items.replaceChildren();path.append(libButton('Library',()=>{folderView=null;$('libSearch').value='';renderLibrary()}));let chain=[],id=folderView,seen=new Set();while(id&&!seen.has(id)){seen.add(id);let f=library.folders.find(x=>x.id===id);if(!f)break;chain.unshift(f);id=f.parent}for(let f of chain){path.append(document.createTextNode(' / '),libButton(f.name,()=>{folderView=f.id;renderLibrary()}))}function row(name,meta,open,buttons,current=false){let el=document.createElement('div');el.className='librow'+(current?' current':'');if(!isAdmin())buttons=buttons.filter(button=>['Edit','Production'].includes(button.textContent));let b=libButton(name,open);b.className='libname';let m=document.createElement('span');m.className='libmeta';m.textContent=meta;el.append(b,m,...buttons);items.append(el)}
 for(let f of library.folders.filter(f=>!search&&(f.parent||null)===folderView)){row('▸ '+f.name,'Folder',()=>{folderView=f.id;renderLibrary()},[libButton('Rename',()=>{let n=prompt('Folder name',f.name);if(n?.trim()){f.name=n.trim();saveLibraryUI()}}),libButton('Move',()=>moveItem(f,true)),libButton('Delete',()=>{if(library.folders.some(x=>x.parent===f.id)||library.rundowns.some(x=>x.folder===f.id)){alert('Move the folder contents elsewhere before deleting it.');return}if(confirm('Delete folder '+f.name+'?')){library.folders=library.folders.filter(x=>x.id!==f.id);saveLibraryUI()}})])}
 for(let r of library.rundowns.filter(r=>search
   ? (r.data.name+' '+folderLabel(r.folder)).toLowerCase().includes(search)
   : (r.folder||null)===folderView)){let current=r.id===library.active;row('▤ '+(r.data.name||'Untitled rundown'),(search?(folderLabel(r.folder)||'Library root')+' · ':'')+(current?(state.production?.running?'ON AIR · ':'OPEN · '):'')+r.data.stories.length+' stories · '+new Date(r.updated||Date.now()).toLocaleDateString(),()=>openLibraryShow(r.id,'edit'),[
 libButton('Edit',()=>openLibraryShow(r.id,'edit')),
 libButton('Production',()=>openLibraryShow(r.id,'live')),
-libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual=""});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
+libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual="";delete s.locked;delete s.assigneeId});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(r.data.stories.some(s=>s.locked)){alert('Unlock all stories before deleting this rundown.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
 function setupLibrary(){
   if (legacyLibrary) {
     $('localBackup').hidden = false;
@@ -310,7 +388,7 @@ window.addEventListener('message',event=>{
 });
 
 function initialLibrary(remote) {
-  if (remote.rundowns.length || isPrompt) return remote;
+  if (remote.rundowns.length || isPrompt || !isAdmin()) return remote;
   if (legacyLibrary && confirm('Share the rundowns saved on this browser with all signed-in studio users?')) {
     return {folders:legacyLibrary.folders,rundowns:legacyLibrary.rundowns};
   }
@@ -323,12 +401,14 @@ function applyShared(incoming) {
   const id = isPrompt && requestedShow ? requestedShow : library.active;
   const activeShow = next.rundowns.find(r=>r.id===id) || (!isPrompt || !requestedShow ? next.rundowns[0] : null);
   if (!activeShow) {
+    if (!isPrompt) $('syncLoading').textContent = 'An admin needs to initialize the shared library.';
     if (isPrompt) {
       $('pcontent').textContent = 'This rundown is unavailable. Open it again from the library.';
       setRunning(false);
     }
     return;
   }
+  sharedReady = true;
   const old = state;
   const sameShow = library.active === activeShow.id;
   library = {...next,active:activeShow.id};
@@ -343,7 +423,8 @@ function applyShared(incoming) {
   if (view === 'library') renderLibrary();
   if (view === 'home') renderHome();
   if (view === 'live') renderLive();
-  if (view === 'edit') refreshEditor(old, sameShow);
+  if (view === 'edit') refreshEditor(old, sameShow && !accessChanged);
+  accessChanged = false;
 }
 
 function refreshEditor(old, sameShow) {
@@ -351,12 +432,13 @@ function refreshEditor(old, sameShow) {
   const editing = focus?.matches('input,textarea,select,[contenteditable=true]');
   const story = getStory();
   const previous = old.stories.find(s=>s.id===selected);
-  if (!editing || !sameShow || !story || !previous) {
+  if (!editing || !sameShow || !story || !previous || canWrite(story) !== canWrite(previous) || old.stories.some(item=>{const next=state.stories.find(s=>s.id===item.id);return !next || next.locked!==item.locked || next.assigneeId!==item.assigneeId;})) {
     render();
     return;
   }
   // Preserve the active editing surface and caret during unrelated updates.
   if (focus === $('script') && story && previous) {
+    setEditorAccess(story);
     if (story.script !== previous.script && safeHTML(focus.innerHTML) !== story.script) {
       const selection = window.getSelection();
       const range = document.createRange();
@@ -382,7 +464,7 @@ function refreshEditor(old, sameShow) {
   if (focus.closest('#rows')) {
     const row = focus.closest('tr');
     const current = state.stories.find(item=>'r-'+item.id===row.id);
-    if (!current || old.stories.map(x=>x.id).join() !== state.stories.map(x=>x.id).join()) {
+    if (!current || focus.closest('.storyAccess') || old.stories.map(x=>x.id).join() !== state.stories.map(x=>x.id).join()) {
       render();
       return;
     }
@@ -398,12 +480,12 @@ function refreshEditor(old, sameShow) {
           sync();
         };
       });
-      tr.querySelector('select').value = workflow(item).status;
+      tr.querySelector('select[aria-label^="Production status"]').value = workflow(item).status;
     }
     timing();
   }
   if (focus === $('workflowNotes')) {
-    focus.oninput = () => { workflow(story).notes = focus.value; sync(); };
+    focus.oninput = () => { story.workflow=workflow(story); story.workflow.notes = focus.value; sync(); };
   }
   if (focus.closest('#anchorRows')) {
     const inputs = Array.from($('anchorRows').querySelectorAll('input'));
@@ -427,6 +509,10 @@ function setSyncStatus(value) {
   $('connection').textContent = value;
   $('syncStatus').textContent = value;
   $('syncLoading').textContent = value;
+  if (!isPrompt && account.id && !isAdmin() && !sharedReady) {
+    $('syncLoading').textContent = 'Ask a newsroom admin to initialize the shared library.';
+    return;
+  }
   if (isPrompt || value === 'Live · synced' || value === 'Saving…') {
     $('syncLoading').hidden = true;
     $('studio').inert = false;
@@ -455,10 +541,14 @@ rowMoveMode.onchange = () => {
 };
 
 function renderRows(){$('rows').replaceChildren();for(let [i,s] of state.stories.entries()){let tr=document.createElement('tr');tr.id='r-'+s.id;tr.className=(s.floated?'floated ':'')+(s.id===selected?'selected':'');let actions=document.createElement('td');const arrows = rowMoveMode.value === 'arrows';
-if (!arrows) addDragHandle(actions,s);
-const movement = arrows ? [['↑','Move up',()=>move(i,-1)],['↓','Move down',()=>move(i,1)]] : [];
-for(let [label,title,fn] of [['✎','Edit script',()=>selectStory(s.id)],...movement,[s.floated?'↥':'F','Float / restore',()=>{if(state.production?.running&&state.production.current===s.id){alert('Take the next story before floating the on-air story.');return}s.floated=!s.floated;sync();renderRows()}],['×','Delete story',()=>{if(state.production?.running&&state.production.current===s.id){alert('Cannot delete the on-air story.');return}if(confirm('Delete '+s.page+' '+s.slug+'?')){state.stories.splice(i,1);if(selected===s.id)selected=state.stories[Math.min(i,state.stories.length-1)]?.id;sync();render()}}]]){let b=document.createElement('button');b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;actions.append(b)}tr.append(actions);let wf=document.createElement('td'),sel=document.createElement('select');for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.value=workflow(s).status;sel.setAttribute('aria-label','Production status '+s.page);sel.onchange=()=>{workflow(s).status=sel.value;sync();if(selected===s.id)renderWorkflow()};wf.append(sel);tr.append(wf);for(let [key,label,width] of fields){let td=document.createElement('td'),inp=document.createElement('input');td.style.minWidth=width+'px';inp.value=s[key]??'';inp.setAttribute('aria-label',label+' '+s.page);inp.oninput=()=>{s[key]=inp.value;timing();if(s.id===selected)$('editorTitle').textContent=s.page+' · '+s.slug;sync()};inp.onkeydown=e=>{if(e.key==='Enter')selectStory(s.id)};td.append(inp);tr.append(td)}for(let k of ['front','back']){let td=document.createElement('td');td.className='time '+k;tr.append(td)}tr.ondblclick=e=>{if(!e.target.closest('button'))selectStory(s.id)};$('rows').append(tr)}timing()}
+if (!arrows && canWrite(s) && isAdmin()) addDragHandle(actions,s);
+const movement = arrows && isAdmin() && canWrite(s) ? [['↑','Move up',()=>move(i,-1)],['↓','Move down',()=>move(i,1)]] : [];
+for(let [label,title,fn] of [['✎','Edit script',()=>selectStory(s.id)],...movement,[s.floated?'↥':'F','Float / restore',()=>{if(state.production?.running&&state.production.current===s.id){alert('Take the next story before floating the on-air story.');return}s.floated=!s.floated;sync();renderRows()}],['×','Delete story',()=>{if(state.production?.running&&state.production.current===s.id){alert('Cannot delete the on-air story.');return}if(confirm('Delete '+s.page+' '+s.slug+'?')){state.stories.splice(i,1);if(selected===s.id)selected=state.stories[Math.min(i,state.stories.length-1)]?.id;sync();render()}}]]){if(label!=='✎' && (!isAdmin() || s.locked)) continue;
+if(label==='✎' && !canWrite(s)) title='Read script';
+let b=document.createElement('button');b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;actions.append(b)}
+tr.classList.toggle('locked',!!s.locked);actions.append(storyAccess(s));tr.append(actions);let wf=document.createElement('td'),sel=document.createElement('select');for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.value=workflow(s).status;sel.disabled=!isAdmin()||s.locked;sel.setAttribute('aria-label','Production status '+s.page);sel.onchange=()=>{s.workflow=workflow(s);s.workflow.status=sel.value;sync();if(selected===s.id)renderWorkflow()};wf.append(sel);tr.append(wf);for(let [key,label,width] of fields){let td=document.createElement('td'),inp=document.createElement('input');td.style.minWidth=width+'px';inp.value=s[key]??'';inp.readOnly=!canWrite(s)||(!isAdmin()&&key==='actual');inp.setAttribute('aria-label',label+' '+s.page);inp.oninput=()=>{s[key]=inp.value;timing();if(s.id===selected)$('editorTitle').textContent=s.page+' · '+s.slug;sync()};inp.onkeydown=e=>{if(e.key==='Enter')selectStory(s.id)};td.append(inp);tr.append(td)}for(let k of ['front','back']){let td=document.createElement('td');td.className='time '+k;tr.append(td)}tr.ondblclick=e=>{if(!e.target.closest('button'))selectStory(s.id)};$('rows').append(tr)}timing()}
 function move(i,d){
+  if (!isAdmin() || !canWrite(state.stories[i])) return;
   const destination = i+d;
   if(i<0 || destination<0 || destination>=state.stories.length || !d)return;
   const [story] = state.stories.splice(i,1);
@@ -591,18 +681,27 @@ function selectStory(id) {
   }
   $('script').focus({preventScroll:true});
 }
-function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').textContent=s?s.page+' · '+s.slug:'No story selected';$('script').contentEditable=!!s;$('script').innerHTML=s?safeHTML(s.script):'';wordCount();renderWorkflow()}function wordCount(){let s=getStory(),t=s?$('script').innerText.replace(/\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,' ').trim():'',n=t?t.split(/\s+/).length:0;let sec=Math.ceil(n*60/(Number($('wpm').value)||150));$('words').textContent=n+' spoken words (approx.)';$('readtime').textContent='Estimated reading time: '+dur(sec);return sec}function renderAnchors(){const root=$('anchorRows');root.replaceChildren();state.anchors.forEach((a,i)=>{let row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';let cue=document.createElement('input');cue.type='text';cue.value=a.cue;cue.placeholder='Cue (e.g. ANCHOR 3)';cue.setAttribute('aria-label','Anchor cue '+(i+1));cue.oninput=()=>{a.cue=cue.value.replace(/[{}]/g,'');sync()};let name=document.createElement('input');name.type='text';name.value=a.name;name.placeholder='Assigned name';name.setAttribute('aria-label','Assigned anchor name '+(i+1));name.oninput=()=>{a.name=name.value;sync()};let remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{state.anchors.splice(i,1);sync();renderAnchors()};row.append(cue,name,remove);root.append(row)})}function render(){renderAnchors(); $('showName').value=state.name;$('air').value=state.air;$('end').value=state.end;renderRows();renderEditor()}
+function setEditorAccess(s) {
+  const writable = canWrite(s);
+  $('script').contentEditable = String(writable);
+  $('script').setAttribute('aria-readonly',String(!writable));
+  $('script').tabIndex = 0;
+  $('editorAccess').textContent = s?.locked ? 'Locked' : writable ? 'Editable' : 'Read only';
+  $('applyDuration').disabled = !writable;
+  for (const button of document.querySelectorAll('.format button')) button.disabled = !writable;
+}
+function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').textContent=s?s.page+' · '+s.slug:'No story selected';setEditorAccess(s);$('script').innerHTML=s?safeHTML(s.script):'';wordCount();renderWorkflow()}function wordCount(){let s=getStory(),t=s?$('script').innerText.replace(/\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,' ').trim():'',n=t?t.split(/\s+/).length:0;let sec=Math.ceil(n*60/(Number($('wpm').value)||150));$('words').textContent=n+' spoken words (approx.)';$('readtime').textContent='Estimated reading time: '+dur(sec);return sec}function renderAnchors(){const root=$('anchorRows');root.replaceChildren();state.anchors.forEach((a,i)=>{let row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';let cue=document.createElement('input');cue.type='text';cue.value=a.cue;cue.placeholder='Cue (e.g. ANCHOR 3)';cue.setAttribute('aria-label','Anchor cue '+(i+1));cue.oninput=()=>{a.cue=cue.value.replace(/[{}]/g,'');sync()};let name=document.createElement('input');name.type='text';name.value=a.name;name.placeholder='Assigned name';name.setAttribute('aria-label','Assigned anchor name '+(i+1));name.oninput=()=>{a.name=name.value;sync()};let remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{state.anchors.splice(i,1);sync();renderAnchors()};row.append(cue,name,remove);root.append(row)})}function render(){renderAnchors(); $('showName').value=state.name;$('air').value=state.air;$('end').value=state.end;renderRows();renderEditor()}
 const workflowStatuses=['Not started','Writing','Editing','Needs review','Approved'];
 const checkNames={script:'Script ready',graphics:'Graphics ready / N/A',video:'VTR ready / N/A'};
 function cleanWorkflow(w){return {status:workflowStatuses.includes(w?.status)?w.status:'Not started',checks:Object.fromEntries(Object.keys(checkNames).map(k=>[k,!!w?.checks?.[k]])),notes:String(w?.notes||'')}}
-function workflow(s){return s.workflow||(s.workflow=cleanWorkflow())}
+function workflow(s){return s.workflow||cleanWorkflow()}
 function ready(s){let w=workflow(s);return w.status==='Approved'&&Object.keys(checkNames).every(k=>w.checks[k])}
-function renderWorkflow(){let s=getStory(),sel=$('storyStatus');sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=!s;$('workflowNotes').disabled=!s;$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';return}let w=workflow(s);sel.value=w.status;$('workflowNotes').value=w.notes;sel.onchange=()=>{w.status=sel.value;sync();renderRows()};$('workflowNotes').oninput=()=>{w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!w.checks[k];c.onchange=()=>{w.checks[k]=c.checked;sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
+function renderWorkflow(){let s=getStory(),sel=$('storyStatus');sel.replaceChildren();for(let v of workflowStatuses){let o=document.createElement('option');o.value=o.textContent=v;sel.append(o)}sel.disabled=$('workflowNotes').disabled=!isAdmin()||!canWrite(s);$('storyChecks').replaceChildren();if(!s){$('workflowNotes').value='';return}let w=workflow(s);sel.value=w.status;$('workflowNotes').value=w.notes;sel.onchange=()=>{s.workflow=w;w.status=sel.value;sync();renderRows()};$('workflowNotes').oninput=()=>{s.workflow=w;w.notes=$('workflowNotes').value;sync()};for(let [k,n] of Object.entries(checkNames)){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.disabled=!isAdmin()||!canWrite(s);c.checked=!!w.checks[k];c.onchange=()=>{s.workflow=w;w.checks[k]=c.checked;sync()};l.append(c,document.createTextNode(n));$('storyChecks').append(l)}}
 let view='home';
 function showView(v){if(v!=='edit')closeEditor();view=v;for(let x of ['home','edit','live','library']){$(x+'View').classList.toggle('hidden',x!==v);$(x+'Btn').classList.toggle('navactive',x===v)}if(v==='library')renderLibrary();if(v==='home')renderHome();if(v==='live')renderLive();if(v==='edit')render()}
 function metric(root,label,value){let e=document.createElement('div');e.className='panel';let a=document.createElement('small');a.textContent=label;let b=document.createElement('div');b.className='metric';b.textContent=value;e.append(a,b);root.append(e)}
 function renderHome(){let root=$('homeStats');root.replaceChildren();metric(root,'Saved rundowns',library.rundowns.length);metric(root,'Folders',library.folders.length);metric(root,'Current show readiness',active().filter(ready).length+' / '+active().length);let list=$('homeRecent');list.replaceChildren();let q=$('homeSearch').value.toLowerCase();for(let r of [...library.rundowns].sort((a,b)=>b.updated-a.updated).filter(r=>(r.data.name+' '+folderLabel(r.folder)).toLowerCase().includes(q)).slice(0,q?100:8)){let row=document.createElement('div');row.className='librow';let b=libButton(r.data.name||'Untitled',()=>{activateRundown(r.id);if(library.active===r.id)showView('edit')});b.className='libname';let m=document.createElement('small');m.textContent=(folderLabel(r.folder)||'Library root')+' · '+r.data.stories.length+' stories';row.append(b,m,libButton('Open',b.onclick));list.append(row)}if(!list.children.length)list.textContent='No matching rundowns.'}
-function session(){return state.production||(state.production={running:false,started:0,ended:0,current:null,storyStart:0,completed:[],skipped:[]})}
+function session(){return state.production||{running:false,started:0,ended:0,current:null,storyStart:0,completed:[],skipped:[]}}
 function elapsed(start,end=Date.now()){return Math.max(0,Math.round((end-start)/1000))}
 function currentLive(){return state.stories.find(s=>s.id===session().current)}
 function upcoming(){let p=session();return active().filter(s=>s.id!==p.current&&!p.completed.includes(s.id)&&!p.skipped.includes(s.id))}
@@ -711,7 +810,7 @@ $('fullRundown').onclick = () => {
 };
 $('followStory').onclick=()=>reviewScript(null);$('homeBtn').onclick=()=>showView('home');$('editBtn').onclick=()=>showView('edit');$('liveBtn').onclick=()=>showView('live');$('homeNew').onclick=()=>{folderView=null;$('libSearch').value='';$('libNew').click()};$('homeLibrary').onclick=()=>showView('library');$('homeSearch').oninput=renderHome;$('liveStart').onclick=()=>{if(!active().length)return;if(active().some(s=>!ready(s))&&!confirm('Some stories are not production-ready. Start anyway?'))return;if(state.stories.some(s=>s.actual)&&!confirm('Start a new timing session and clear existing actuals?'))return;state.stories.forEach(s=>s.actual='');let now=Date.now();reviewId=null;state.production={running:true,started:now,ended:0,current:null,storyStart:now,completed:[],skipped:[]};takeStory(active()[0],now);renderLive()};$('liveTake').onclick=()=>{let p=session();if(!p.running)return;let n=upcoming()[0],now=Date.now();if(!n){endProduction(now);return}finishStory(now);takeStory(n,now);renderLive()};$('liveSkip').onclick=()=>{let n=upcoming()[0];if(n&&confirm('Skip '+n.page+' in this production session?')){session().skipped.push(n.id);sync();renderLive()}};$('liveEnd').onclick=()=>{if(session().running&&confirm('End the show and record the current actual?'))endProduction()};$('liveReset').onclick=()=>{if(!session().running&&confirm('Reset production session and clear all actuals?')){delete state.production;state.stories.forEach(s=>s.actual='');sync();renderLive()}};setInterval(()=>{if(view==='live')renderLive(true)},250);showView('home')}
 let running=false,last=0,frame=0,carry=0,velocity=0,targetSpeed=0;function currentAnchor(){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38,items=[...$('pcontent').querySelectorAll('.pstory')],el=items.find(x=>x.getBoundingClientRect().bottom>top);return el?{id:el.dataset.id,offset:top-el.getBoundingClientRect().top,old:sc.scrollTop}: {old:sc.scrollTop}}function renderPrompt(){let anchor=currentAnchor(),pc=$('pcontent');pc.replaceChildren();for(let s of active().filter(s=>!state.production?.running||!state.production.skipped.includes(s.id))){let section=document.createElement('section');section.className='pstory';section.dataset.id=s.id;let heading=document.createElement('div');heading.className='pheading';heading.textContent=s.page+' · '+s.slug;heading.hidden=!$('headings').checked;let body=document.createElement('div');body.className='pbody';body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value;body.innerHTML=styled(s.script);section.append(heading,body);pc.append(section)}if(!active().length)pc.textContent='No active stories.';let target=[...pc.querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}else $('scroll').scrollTop=anchor.old||0}function updateSpeed(v){targetSpeed=Math.max(-300,Math.min(300,v));$('speed').value=Math.round(targetSpeed);$('speedReadout').textContent=(targetSpeed>0?'+':'')+Math.round(targetSpeed)+' px/s';}function setRunning(on){running=on;$('play').textContent=on?'⏸ Pause':'▶ Play';if(on&&!frame){last=0;frame=requestAnimationFrame(tick)}}function tick(t){frame=0;let dt=last?Math.min((t-last)/1000,.05):0;last=t;let goal=running?targetSpeed:0;velocity+=(goal-velocity)*(1-Math.exp(-dt/.18));if(Math.abs(velocity-goal)<.1)velocity=goal;let sc=$('scroll');carry+=velocity*dt;let pixels=Math.trunc(carry);if(pixels){let before=sc.scrollTop;sc.scrollTop+=pixels;carry-=pixels;if(sc.scrollTop===before)carry=0}if(running||Math.abs(velocity)>.1){frame=requestAnimationFrame(tick)}else{velocity=0;carry=0;last=0}}function toggle(){if(running){setRunning(false)}else{setRunning(true)}}function jump(d){let sc=$('scroll'),els=[...$('pcontent').querySelectorAll('.pstory')],top=sc.getBoundingClientRect().top+sc.clientHeight*.38;let e=d>0?els.find(x=>x.getBoundingClientRect().top>top+8):els.reverse().find(x=>x.getBoundingClientRect().top<top-8);if(e)sc.scrollTop+=e.getBoundingClientRect().top-top}
-if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$('prompt').classList.remove('hidden');$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('size').oninput=()=>{$('pcontent').style.fontSize=$('size').value+'px'};$('mirror').onchange=()=>{$('pcontent').style.transform=$('mirror').checked?'scaleX(-1)':''};$('headings').onchange=renderPrompt;const prefKey='rundown-prompter-display-v3',prefIds=['readCase','cueCase','readFont','readSpacing','readBold','size','mirror','headings'];let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{}}catch{}for(const id of prefIds){let el=$(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id]}}function applyDisplay(){let pc=$('pcontent');pc.style.fontSize=$('size').value+'px';pc.style.transform=$('mirror').checked?'scaleX(-1)':'';pc.style.setProperty('--reading-font',({system:'system-ui,sans-serif',arial:'Arial,sans-serif',mono:'monospace',serif:'Georgia,serif'})[$('readFont').value]||'system-ui,sans-serif');pc.style.setProperty('--reading-line-height',$('readSpacing').value||'1.4');pc.style.setProperty('--reading-weight',$('readBold').checked?'700':'400');for(const body of pc.querySelectorAll('.pbody')){body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value}for(const h of pc.querySelectorAll('.pheading'))h.hidden=!$('headings').checked}function saveDisplay(){let p={};for(const id of prefIds){let el=$(id);p[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}}for(const id of prefIds){$(id).oninput=()=>{const anchor=currentAnchor();applyDisplay();let target=[...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}saveDisplay()};$(id).onchange=$(id).oninput}applyDisplay();updateSpeed(Number($('speed').value));$('speed').oninput=()=>{updateSpeed(Number($('speed').value));if(targetSpeed||running)setRunning(true)};$('speed').onchange=$('speed').oninput;$('stopMotion').onclick=()=>{updateSpeed(0)};$('scroll').addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?$('scroll').clientHeight:1);if(!delta)return;let base=running?targetSpeed:0;let change=Math.sign(delta)*Math.min(65,Math.abs(delta)*.22);let next=base+change;if(Math.abs(next)<3)next=0;updateSpeed(next);setRunning(true)},{passive:false});const fitBar=()=>{$('scroll').style.top=document.querySelector('.pbar').offsetHeight+'px'};fitBar();if(window.ResizeObserver)new ResizeObserver(fitBar).observe(document.querySelector('.pbar'));window.addEventListener('resize',fitBar);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.target.matches('input,button,select'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowDown'){e.preventDefault();jump(1)}if(e.key==='ArrowUp'){e.preventDefault();jump(-1)}});$('pcontent').textContent='Connecting to the rundown…';if(window.opener)window.opener.postMessage({request:true},location.origin);}else{let tr=document.createElement('tr');for(let label of ['Controls','Status',...fields.map(f=>f[1]),'Front Time','Back Time']){let th=document.createElement('th');th.textContent=label;tr.append(th)}$('thead').append(tr);$('anchorSettings').onclick=()=>$('anchorPanel').classList.toggle('hidden');$('addAnchor').onclick=()=>{let n=1;while(state.anchors.some(a=>a.cue.toUpperCase()==='ANCHOR '+n))n++;state.anchors.push({cue:'ANCHOR '+n,name:''});sync();renderAnchors()};$('showName').oninput=()=>{state.name=$('showName').value;sync()};for(let id of ['air','end'])$(id).onchange=()=>{state[id]=$(id).value;timing();sync()};$('add').onclick=()=>{let p=prompt('Page number (e.g. A3 or C1)', 'A'+(state.stories.filter(s=>/^A/i.test(s.page)).length+1));if(p===null)return;let s=make(p);state.stories.push(s);selected=s.id;sync();render()};$('renumber').onclick=()=>{if(!confirm('Renumber stories within their existing letter blocks?'))return;let counts={};for(let s of state.stories){let b=(s.page.match(/^[A-Za-z]+/)||['A'])[0].toUpperCase();counts[b]=(counts[b]||0)+1;s.page=b+counts[b]}sync();render()};$('script').oninput=()=>{let s=getStory();if(s){s.script=safeHTML($('script').innerHTML);wordCount();sync()}};$('script').onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};for(let b of document.querySelectorAll('[data-format],[data-cue],#clearFormat')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!getStory())return;$('script').focus();if(b.dataset.cue){let sel=window.getSelection(),t=sel.toString();document.execCommand('insertText',false,b.dataset.cue[0]+t+b.dataset.cue[1])}else document.execCommand(b.id==='clearFormat'?'removeFormat':b.dataset.format,false,b.dataset.value||null);$('script').dispatchEvent(new Event('input'))}}$('wpm').oninput=wordCount;$('applyDuration').onclick=()=>{let s=getStory();if(s){s.est=dur(wordCount());sync();renderRows()}};function prompterLink() {
+if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$('prompt').classList.remove('hidden');$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('size').oninput=()=>{$('pcontent').style.fontSize=$('size').value+'px'};$('mirror').onchange=()=>{$('pcontent').style.transform=$('mirror').checked?'scaleX(-1)':''};$('headings').onchange=renderPrompt;const prefKey='rundown-prompter-display-v3',prefIds=['readCase','cueCase','readFont','readSpacing','readBold','size','mirror','headings'];let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{}}catch{}for(const id of prefIds){let el=$(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id]}}function applyDisplay(){let pc=$('pcontent');pc.style.fontSize=$('size').value+'px';pc.style.transform=$('mirror').checked?'scaleX(-1)':'';pc.style.setProperty('--reading-font',({system:'system-ui,sans-serif',arial:'Arial,sans-serif',mono:'monospace',serif:'Georgia,serif'})[$('readFont').value]||'system-ui,sans-serif');pc.style.setProperty('--reading-line-height',$('readSpacing').value||'1.4');pc.style.setProperty('--reading-weight',$('readBold').checked?'700':'400');for(const body of pc.querySelectorAll('.pbody')){body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value}for(const h of pc.querySelectorAll('.pheading'))h.hidden=!$('headings').checked}function saveDisplay(){let p={};for(const id of prefIds){let el=$(id);p[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}}for(const id of prefIds){$(id).oninput=()=>{const anchor=currentAnchor();applyDisplay();let target=[...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}saveDisplay()};$(id).onchange=$(id).oninput}applyDisplay();updateSpeed(Number($('speed').value));$('speed').oninput=()=>{updateSpeed(Number($('speed').value));if(targetSpeed||running)setRunning(true)};$('speed').onchange=$('speed').oninput;$('stopMotion').onclick=()=>{updateSpeed(0)};$('scroll').addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?$('scroll').clientHeight:1);if(!delta)return;let base=running?targetSpeed:0;let change=Math.sign(delta)*Math.min(65,Math.abs(delta)*.22);let next=base+change;if(Math.abs(next)<3)next=0;updateSpeed(next);setRunning(true)},{passive:false});const fitBar=()=>{$('scroll').style.top=document.querySelector('.pbar').offsetHeight+'px'};fitBar();if(window.ResizeObserver)new ResizeObserver(fitBar).observe(document.querySelector('.pbar'));window.addEventListener('resize',fitBar);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.target.matches('input,button,select'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowDown'){e.preventDefault();jump(1)}if(e.key==='ArrowUp'){e.preventDefault();jump(-1)}});$('pcontent').textContent='Connecting to the rundown…';if(window.opener)window.opener.postMessage({request:true},location.origin);}else{let tr=document.createElement('tr');for(let label of ['Controls','Status',...fields.map(f=>f[1]),'Front Time','Back Time']){let th=document.createElement('th');th.textContent=label;tr.append(th)}$('thead').append(tr);$('anchorSettings').onclick=()=>$('anchorPanel').classList.toggle('hidden');$('addAnchor').onclick=()=>{let n=1;while(state.anchors.some(a=>a.cue.toUpperCase()==='ANCHOR '+n))n++;state.anchors.push({cue:'ANCHOR '+n,name:''});sync();renderAnchors()};$('showName').oninput=()=>{state.name=$('showName').value;sync()};for(let id of ['air','end'])$(id).onchange=()=>{state[id]=$(id).value;timing();sync()};$('add').onclick=()=>{let p=prompt('Page number (e.g. A3 or C1)', 'A'+(state.stories.filter(s=>/^A/i.test(s.page)).length+1));if(p===null)return;let s=make(p);state.stories.push(s);selected=s.id;sync();render()};$('renumber').onclick=()=>{if(state.stories.some(s=>s.locked)){alert('Unlock all stories before renumbering.');return}if(!confirm('Renumber stories within their existing letter blocks?'))return;let counts={};for(let s of state.stories){let b=(s.page.match(/^[A-Za-z]+/)||['A'])[0].toUpperCase();counts[b]=(counts[b]||0)+1;s.page=b+counts[b]}sync();render()};$('script').oninput=()=>{let s=getStory();if(canWrite(s)){s.script=safeHTML($('script').innerHTML);wordCount();sync()}};$('script').onpaste=e=>{e.preventDefault();if(!canWrite(getStory()))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};for(let b of document.querySelectorAll('[data-format],[data-cue],#clearFormat')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!canWrite(getStory()))return;$('script').focus();if(b.dataset.cue){let sel=window.getSelection(),t=sel.toString();document.execCommand('insertText',false,b.dataset.cue[0]+t+b.dataset.cue[1])}else document.execCommand(b.id==='clearFormat'?'removeFormat':b.dataset.format,false,b.dataset.value||null);$('script').dispatchEvent(new Event('input'))}}$('wpm').oninput=wordCount;$('applyDuration').onclick=()=>{let s=getStory();if(canWrite(s)){s.est=dur(wordCount());sync();renderRows()}};function prompterLink() {
   const url = new URL('/',location.origin);
   url.searchParams.set('prompter','1');
   url.searchParams.set('rundown',library.active);
@@ -731,7 +830,7 @@ $('copyPrompter').onclick=async()=>{
     prompt('Copy this link for a signed-in prompter device',link);
   }
 };$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='rundown.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let raw=JSON.parse(await e.target.files[0].text());if(!Array.isArray(raw.stories))throw Error();let imported={anchors:normalizeAnchors(raw.anchors),name:String(raw.name||'Imported show'),air:String(raw.air||'17:00:00'),end:String(raw.end||'17:30:00'),anchors:normalizeAnchors(raw.anchors),stories:raw.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s})};let r={id:uid(),folder:folderView,data:imported,updated:Date.now()};library.rundowns.push(r);saveLibraryUI();activateRundown(r.id)}catch{alert('Invalid rundown file.')}finally{e.target.value=''}};setupLibrary();render();setupWorkspace()}
-publishChange = startStudioSync({snapshot, apply:applyShared, initial:initialLibrary, status:setSyncStatus, readOnly:isPrompt, resolve:resolveConflict});
+publishChange = startStudioSync({snapshot, apply:applyShared, initial:initialLibrary, status:setSyncStatus, readOnly:isPrompt, resolve:resolveConflict, access:updateAccess, rejected:rejectedEdit});
 </script>
 <dialog id="conflictDialog" class="panel">
   <h2>Two users changed the same item</h2>
