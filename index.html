@@ -351,7 +351,7 @@ function renderProductionTable(queue, production) {
       : production.skipped.includes(story.id) ? 'Skipped' : story.floated ? 'Floated'
       : ready(story) ? 'Ready' : workflow(story).status;
     for (const value of [status,...fields.map(([key])=>story[key]),story.floated?'—':clock(front),story.floated?'—':clock(back)]) {
-      row.insertCell().textContent = value || '—';
+      row.insertCell().textContent = value === '' || value == null ? '—' : value;
     }
     if (!story.floated) {
       front += effective(story);
