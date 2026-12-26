@@ -97,17 +97,15 @@ export default async function workspace(request) {
   const user = await getUser();
   if (!user?.id || !user.email) return json({ error: 'Sign in required' }, 401);
   const db = getDatabase();
-  const owner = process.env.STUDIO_ADMIN_ID;
-  const trusted = user.id === owner;
-  const role = trusted ? 'admin' : 'student';
-  // Register a signed-in account once. A new member or a trusted promotion refreshes all clients.
+  // Only verified Identity claims authorize writes. The roster is for writer selection.
+  const role = Array.isArray(user.roles) && user.roles.includes('admin') ? 'admin' : 'student';
+  if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
+  if (request.method === 'PUT') verifyRequestOrigin(request);
   await db.sql`
     WITH changed AS (
       INSERT INTO studio_members (id,email,role) VALUES (${user.id},${user.email},${role})
-      ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email,
-        role=CASE WHEN EXCLUDED.role='admin' THEN 'admin' ELSE studio_members.role END
-      WHERE studio_members.email <> EXCLUDED.email OR
-        (EXCLUDED.role='admin' AND studio_members.role <> 'admin')
+      ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, role=EXCLUDED.role
+      WHERE studio_members.email <> EXCLUDED.email OR studio_members.role <> EXCLUDED.role
       RETURNING id
     )
     UPDATE studio_workspace SET revision=revision+1 WHERE id=1 AND EXISTS (SELECT 1 FROM changed)`;
@@ -117,30 +115,16 @@ export default async function workspace(request) {
       ORDER BY email) FROM studio_members) AS members
     FROM studio_workspace WHERE id=1 AND revision <> ${request.method==='GET' ? since : -1}`;
   if (!row) return new Response(null, { status: 204, headers });
-  const member = row.members.find(m=>m.id===user.id);
-  const access = {id:user.id,role:member.role,owner:trusted,members:member.role==='admin'?row.members.map(m=>({...m,owner:m.id===owner})):[]};
+  const member = {id:user.id,role};
+  const access = {...member,members:role==='admin'?row.members:[]};
   const current = {revision:row.revision,library:row.library,access};
   if (request.method === 'GET') return json(current);
-  if (!['PUT','PATCH'].includes(request.method)) return json({error:'Method not allowed'},405);
-  verifyRequestOrigin(request);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return json({error:'Expected JSON'},415);
   }
   const body = await request.json().catch(()=>null);
   if (!Number.isSafeInteger(body?.revision)) return json({error:'Invalid revision'},400);
   if (body.revision !== row.revision) return json(current,409);
-  if (request.method === 'PATCH') {
-    if (member.role !== 'admin' || body.id === user.id || body.id === owner) return json({error:'Role change denied'},403);
-    if (!['student','admin'].includes(body.role) || !row.members.some(m=>m.id===body.id)) return json({error:'Invalid member'},400);
-    const [changed] = await db.sql`
-      WITH updated AS (
-        UPDATE studio_workspace SET revision=revision+1 WHERE id=1 AND revision=${row.revision}
-        RETURNING revision
-      )
-      UPDATE studio_members SET role=${body.role} WHERE id=${body.id} AND EXISTS (SELECT 1 FROM updated)
-      RETURNING id`;
-    return changed ? json({ok:true}) : json({error:'Reload before changing roles'},409);
-  }
   if (!validLibrary(body.library)) return json({error:'Invalid rundown data'},400);
   if (!permitted(row.library,body.library,member,row.members)) return json({...current,error:'Story access changed'},403);
   const [result] = await db.sql`

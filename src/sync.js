@@ -73,15 +73,6 @@ function startSync({snapshot, apply, status, initial, readOnly, resolve, access,
     clearTimeout(timer);
     if (!busy && !paused) timer = setTimeout(exchange,delay);
   }
-  async function setRole(id,role) {
-    if (pending || paused || revision < 0) throw new Error('Wait for changes to sync.');
-    const response = await fetch(endpoint,{
-      method:'PATCH',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({id,role,revision})
-    });
-    schedule(0);
-    if (!response.ok) throw new Error('Role change failed. Refresh and try again.');
-  }
   function changed() {
     if (readOnly) return;
     pending = true;
@@ -107,7 +98,7 @@ function startSync({snapshot, apply, status, initial, readOnly, resolve, access,
         const data = await response.json();
         if (!data.library) throw new Error('Access denied');
         rejected?.(snapshot());
-        access?.(data.access,setRole);
+        access?.(data.access);
         base = data.library;
         revision = data.revision;
         pending = false;
@@ -125,7 +116,7 @@ function startSync({snapshot, apply, status, initial, readOnly, resolve, access,
           delay = 0;
           return;
         }
-        if (data.access) access?.(data.access,setRole);
+        if (data.access) access?.(data.access);
         if (writing && response.ok) {
           revision = data.revision;
           base = sent;

@@ -9,18 +9,13 @@ const db = {
     const query = parts.join('?');
     if (query.includes('INSERT INTO studio_members')) {
       const [id,email,role] = values;
-      if (!members.some(m=>m.id===id)) {
-        members.push({id,email,role});
+      const existing = members.find(m=>m.id===id);
+      if (!existing || existing.role !== role) {
+        if (existing) existing.role = role;
+        else members.push({id,email,role});
         record.revision++;
       }
       return [];
-    }
-    if (query.includes('UPDATE studio_members SET')) {
-      const [revision,role,id] = values;
-      if (revision !== record.revision) return [];
-      members.find(m=>m.id===id).role = role;
-      record.revision++;
-      return [{id}];
     }
     if (query.includes('UPDATE studio_workspace')) {
       const [library,user,revision] = values;
@@ -32,8 +27,8 @@ const db = {
     return values[0] === record.revision ? [] : [{...record,members}];
   }
 };
-const handler = new Function('getDatabase','getUser','verifyRequestOrigin','process',source.replace('export default async function workspace','return async function workspace'))(
-  ()=>db,()=>account,()=>{originVerified=true},{env:{STUDIO_ADMIN_ID:'editor'}}
+const handler = new Function('getDatabase','getUser','verifyRequestOrigin',source.replace('export default async function workspace','return async function workspace'))(
+  ()=>db,()=>account,()=>{originVerified=true}
 );
 const url = 'https://example.test/.netlify/functions/workspace';
 const get = (query='') => handler(new Request(url+query));
@@ -41,8 +36,8 @@ const write = (method,body) => handler(new Request(url,{method,headers:{'content
 const put = library => write('PUT',{revision:record.revision,library});
 const role = (id,role) => write('PATCH',{id,role,revision:record.revision});
 const story = library => library.rundowns[0].data.stories[0];
-const editor = {id:'editor',email:'editor@example.org'};
-const student = {id:'writer',email:'writer@example.org'};
+const editor = {roles:['admin'],id:'editor',email:'editor@example.org'};
+const student = {userMetadata:{roles:['admin']},id:'writer',email:'writer@example.org'};
 const other = {id:'other',email:'other@example.org'};
 assert.equal((await get()).status,401);
 account = editor;
@@ -55,16 +50,19 @@ account = student;
 const access = (await (await get()).json()).access;
 assert.equal(access.role,'student');
 assert.deepEqual(access.members,[]);
-assert.equal((await role(student.id,'admin')).status,403);
+assert.equal((await role(student.id,'admin')).status,405);
 const draft = structuredClone(library);
 story(draft).script = 'My copy';
 assert.equal((await put(draft)).status,403);
 account = other;
 await get();
+account = {...other,roles:['admin']};
+assert.equal((await (await get()).json()).access.role,'admin');
+assert.equal((await role(student.id,'admin')).status,405);
+account = other;
+assert.equal((await (await get()).json()).access.role,'student');
+assert.equal((await put(draft)).status,403);
 account = editor;
-assert.equal((await role(other.id,'admin')).status,200);
-assert.equal((await role(other.id,'student')).status,200);
-assert.equal((await role(editor.id,'student')).status,403);
 story(library).assigneeId = student.id;
 assert.equal((await put(library)).status,200);
 account = student;

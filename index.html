@@ -80,9 +80,8 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 #rows .dragging{opacity:.55}
 #rows .dropBefore td{box-shadow:inset 0 3px #4d95ff}
 #rows .dropAfter td{box-shadow:inset 0 -3px #4d95ff}
-#memberList label,.storyAccess{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
-#memberList label{margin:12px 0;overflow-wrap:anywhere}
-#memberList select,.storyAccess select{max-width:180px}
+.storyAccess{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.storyAccess select{max-width:180px}
 #rows .storyAccess{margin-top:6px;font-size:12px}
 #rows tr.locked td{background-color:color-mix(in srgb,currentColor 7%,transparent)}
 #rows td:first-child,#thead th:first-child{min-width:265px}
@@ -122,12 +121,6 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
       </select>
     </div>
     <p>Saved on this browser.</p>
-  </section>
-  <section id="memberPanel" class="panel" hidden>
-    <h2>Newsroom access</h2>
-    <p>Writers appear after their first sign-in. Admins can assign and lock stories.</p>
-    <div id="memberList"></div>
-    <p id="roleStatus" role="status"></p>
   </section>
   <section class="panel">
     <h2>Account</h2>
@@ -206,50 +199,18 @@ html[data-theme="light"] #aboutView :is(.panel,button){background:white;color:#1
 <script>
 const $=id=>document.getElementById(id),KEY='rundown-studio-v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),fields=[['page','Page',75],['slug','Story Slug',190],['writer','Writer',110],['editor','Editor',110],['segment','Segment',100],['talent','Talent',100],['shot','Shot',100],['effect','Effect',90],['graphic','Graphic',130],['vtr','VTR',100],['notes','Notes',180],['file','File',160],['est','Est. Duration',105],['actual','Actual',90]];const make=(page='A1',slug='New story')=>({id:uid(),page,slug,writer:'',editor:'',segment:'',talent:'',shot:'',effect:'',graphic:'',vtr:'',notes:'',file:'',est:'0:30',actual:'',script:'',floated:false});let state;try{state=JSON.parse(localStorage.getItem(KEY))}catch{} if(!state||!Array.isArray(state.stories))state={name:'Untitled newscast',air:'17:00:00',end:'17:30:00',stories:[{...make('A1','OPEN'),script:'{ANCHOR}\nGood evening and welcome to our newscast.\n[TAKE OPEN]',est:'0:20'}, {...make('A2','TOP STORY'),est:'1:30'}, {...make('B1','WEATHER'),est:'2:00'}]};const defaultAnchors=()=>[ {cue:'ANCHOR',name:''},{cue:'ANCHOR 1',name:''},{cue:'ANCHOR 2',name:''} ];function normalizeAnchors(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.cue==='string').map(x=>({cue:x.cue,name:String(x.name||'')})):defaultAnchors()}state.anchors=normalizeAnchors(state.anchors);let selected=state.stories[0]?.id; const isPrompt=new URLSearchParams(location.search).has('prompter');
 let account = {id:null,role:'student',members:[]};
-let roleChange;
 let accessChanged = false;
 let sharedReady = false;
 const isAdmin = () => account.role === 'admin';
 const canWrite = story => !!story && !story.locked && (isAdmin() || story.assigneeId === account.id && !!account.id);
 
-function updateAccess(next, changeRole) {
+function updateAccess(next) {
   if (!next || isPrompt) return;
   accessChanged = account.id !== next.id || account.role !== next.role ||
     JSON.stringify(account.members) !== JSON.stringify(next.members);
   account = next;
-  roleChange = changeRole;
   if (!accessChanged) return;
-  $('accountRole').textContent = (isAdmin() ? 'Admin' : 'Student') + ' · Account ID: ' + account.id;
-  $('memberPanel').hidden = !isAdmin();
-  $('memberList').replaceChildren();
-  for (const member of account.members) {
-    const label = document.createElement('label');
-    label.textContent = member.email;
-    const select = document.createElement('select');
-    select.setAttribute('aria-label','Access for '+member.email);
-    for (const role of ['student','admin']) {
-      const option = document.createElement('option');
-      option.value = role;
-      option.textContent = role === 'admin' ? 'Admin' : 'Student';
-      select.append(option);
-    }
-    select.value = member.role;
-    select.disabled = member.id === account.id || member.owner;
-    select.onchange = async () => {
-      const role = select.value;
-      select.value = member.role;
-      if (!confirm('Change '+member.email+' to '+role+'?')) return;
-      select.disabled = true;
-      try {
-        await roleChange(member.id,role);
-        $('roleStatus').textContent = 'Access updated.';
-      } catch (error) {
-        $('roleStatus').textContent = error.message;
-      } finally { select.disabled = false; }
-    };
-    label.append(select);
-    $('memberList').append(label);
-  }
+  $('accountRole').textContent = isAdmin() ? 'Admin' : 'Student';
   for (const id of ['add','renumber','anchorSettings','homeNew','libNew','libNewFolder','libRestore','import','libBackup','export']) {
     $(id).hidden = !isAdmin();
   }
@@ -549,7 +510,7 @@ function setSyncStatus(value) {
   $('syncStatus').textContent = value;
   $('syncLoading').textContent = value;
   if (!isPrompt && account.id && !isAdmin() && !sharedReady) {
-    $('syncLoading').textContent = 'Ask an admin to initialize the shared library. Your account ID is '+account.id;
+    $('syncLoading').textContent = 'Ask a newsroom admin to initialize the shared library.';
     return;
   }
   if (isPrompt || value === 'Live · synced' || value === 'Saving…') {

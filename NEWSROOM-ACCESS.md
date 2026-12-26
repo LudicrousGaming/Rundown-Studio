@@ -1,12 +1,12 @@
 # Newsroom access
 
-## First administrator
+## Netlify Identity roles
 
-Set the Netlify environment variable `STUDIO_ADMIN_ID` to the intended editor's **Netlify Identity user ID**. Use the actual user ID, not their email or Netlify team ID. The variable must be available to Functions in the deployment context. Redeploy after changing it. The first admin can sign in and confirm their account under Settings → Account.
+In Netlify, open the Rundown Studio project and select Identity → Users. Edit the editor's account, enter `admin` under Roles, press Enter, review and save. Remove that role to return the user to Student. All signed-in accounts without the exact lowercase `admin` role are Students. No project environment variable is needed.
 
-The account ID is visible under Settings → Account or on the waiting screen if the shared library is empty. The server compares this ID with the verified Identity session. Never choose an admin based on the first account to sign in.
+Role changes take effect on the next sign-in or session refresh. Sign out and back in to verify the role under Settings → Account. Use invite-only registration for a private newsroom.
 
-The migration creates the membership table. Each signed-in user appears in Settings → Newsroom access after their first studio visit. Other accounts start as Student. An editor can promote another account to Admin or return it to Student. The configured administrator cannot be demoted through the app. Role changes use the database and take effect on the next sync. Use invite-only registration for a private newsroom.
+Rundown Studio checks the authenticated Identity role on each request. The membership table tracks users who have signed in so editors can select writers. Its last observed role is used for the assignment menu only. Role management is available only through Netlify.
 
 ## Story permissions
 
