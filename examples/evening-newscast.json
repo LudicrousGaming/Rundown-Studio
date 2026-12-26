@@ -1,0 +1,37 @@
+{
+  "name": "Evening newscast",
+  "air": "17:00:00",
+  "end": "17:30:00",
+  "anchors": [
+    {
+      "cue": "ANCHOR",
+      "name": ""
+    }
+  ],
+  "stories": [
+    {
+      "page": "A1",
+      "slug": "OPEN",
+      "est": "0:20",
+      "script": "{ANCHOR}\nGood evening. Here are tonight’s top stories.\n[TAKE OPEN]"
+    },
+    {
+      "page": "A2",
+      "slug": "TOP STORY",
+      "est": "1:30",
+      "script": "{ANCHOR}\n[TAKE VO]"
+    },
+    {
+      "page": "B1",
+      "slug": "WEATHER",
+      "est": "2:00",
+      "script": "{ANCHOR}\n[TAKE WEATHER]"
+    },
+    {
+      "page": "C1",
+      "slug": "CLOSE",
+      "est": "0:15",
+      "script": "{ANCHOR}\nThank you for joining us."
+    }
+  ]
+}
