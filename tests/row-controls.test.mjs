@@ -3,9 +3,10 @@ import {readFileSync} from 'node:fs';
 const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const part = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const code = part('function storyAccess(', 'function rejectedEdit(') +
-  part('const rowControlKey', 'function move(i,d)');
+  part('const rowControlKey', 'function move(i,d)') +
+  part('const defaultStatusColors', 'const checkNames');
 function element(tag='div') {
-  return {tag,children:[],style:{},classList:{toggle(){}},setAttribute(){},
+  return {tag,children:[],style:{setProperty(k,v){this[k]=v}},dataset:{},classList:{toggle(){}},setAttribute(){},
     append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
     closest(){return this},querySelector(tag){return this.children.find(c=>c.tag===tag)},
     focus(){},showModal(){this.open=true},close(){this.open=false},
@@ -23,11 +24,11 @@ const storage = {getItem:key=>saved[key],setItem:(key,value)=>saved[key]=value};
 const story={id:'a',page:'A1',slug:'Open',locked:false};
 const account={id:'a',role:'admin',members:[{id:'a',displayName:'Alex'},{id:'b',displayName:null}]};
 const state={stories:[story]};
-const controls = new Function('$','document','window','localStorage','account','state','isAdmin','canWrite','libButton','addDragHandle','workflowStatuses','workflow','fields','selected','timing','sync','renderEditor',code+';return {renderRows,openRowMenu}')(
+const controls = new Function('$','document','window','localStorage','account','state','isAdmin','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor',code+';return {renderRows,openRowMenu}')(
   $,{createElement:element},{innerWidth:800,innerHeight:600},storage,account,state,
   ()=>account.role==='admin',s=>!s.locked && account.role==='admin',
   (text,fn)=>({...element('button'),textContent:text,onclick:fn}),
-  parent=>parent.append({...element('button'),textContent:'⠿'}),['Writing'],()=>({status:'Writing'}),[],null,()=>{},()=>{},()=>{}
+  parent=>parent.append({...element('button'),textContent:'⠿'}),()=>({status:'Writing'}),[],null,()=>{},()=>{},()=>{}
 );
 const row = ()=>$('rows').children[0];
 const actions = ()=>row().children[0].children;
