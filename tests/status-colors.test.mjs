@@ -26,7 +26,7 @@ const first = open();
 assert.equal(first.statusBadge('Not started').style['--status-bg'],'#dc2626');
 assert.equal(first.statusBadge('Writing').style['--status-bg'],'#abcdef');
 const controls = first.$('statusColors').children;
-assert.equal(controls.length,5);
+assert.equal(controls.length,6);
 const approved = controls.at(-1);
 assert.equal(controls[0].children[1].value,'#dc2626');
 assert.equal(approved.children[0].textContent,'Approved');

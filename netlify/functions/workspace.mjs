@@ -177,7 +177,24 @@ export default async function workspace(request) {
   const member = {id:user.id,role};
   const access = {...member,members:role==='student'?[]:row.members};
   const current = {revision:row.revision,library:{templates:[],...row.library},access};
-  if (request.method === 'GET') return json(current);
+  if (request.method === 'GET') {
+    const params = new URL(request.url).searchParams;
+    if (!params.has('history')) return json(current);
+    const rundown = params.get('rundown');
+    const story = params.get('history');
+    const show = row.library.rundowns.find(item => item.id === rundown);
+    const item = show?.data.stories.find(entry => entry.id === story);
+    if (!item) return json({error:'Story unavailable'},404);
+    if (role === 'student' && !assignees(item).includes(user.id)) {
+      return json({error:'Story access changed'},403);
+    }
+    const versions = await db.sql`
+      SELECT revision, script, author, saved_at AS "savedAt"
+      FROM studio_script_history
+      WHERE rundown_id = ${rundown} AND story_id = ${story}
+      ORDER BY revision DESC LIMIT 100`;
+    return json({versions});
+  }
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return json({error:'Expected JSON'},415);
   }
