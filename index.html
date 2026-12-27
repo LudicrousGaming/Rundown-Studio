@@ -283,7 +283,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.14.1</strong></p>
+    <p>Version <strong>V1.15.0</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -324,7 +324,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
       </div>
     </div>
   </div>
-</section><section id="homeView" class="workspace"><div class="hero"><div><small>NEWSROOM WORKSPACE</small><h2>Welcome to Rundown Studio</h2><p class="muted">Plan, prepare and take your next show on air.</p></div><button class="primary" id="homeNew">+ New rundown</button></div><div class="dashgrid" id="homeStats"></div><div class="panel"><div class="libtop"><h2>Recent rundowns</h2><button id="homeLibrary">Browse library</button></div><input type="text" id="homeSearch" placeholder="Search all rundowns…" style="width:100%;margin-bottom:12px"><div id="homeRecent"></div></div></section><section id="liveView" class="workspace hidden"><div class="hero"><div><small>LIVE PRODUCTION</small><h2 id="liveTitle"></h2><p id="liveState" class="muted"></p></div><button id="liveStart" class="primary">Start show</button></div><div class="dashgrid" id="liveMetrics"></div><div class="dashgrid"><div class="panel"><small>CURRENT STORY</small><h2 id="liveCurrent">—</h2><span id="liveCurrentStatus"></span><div id="liveClock" class="bigtime">0:00</div><p id="liveRemaining"></p><p id="liveCues" class="muted"></p></div><div class="panel"><small>UP NEXT</small><h2 id="liveNext">—</h2><span id="liveNextStatus"></span><p id="liveNextInfo"></p></div></div><div class="liveControls"><button id="liveTake" class="primary">Take next →</button><button id="liveSkip">Skip next</button><button id="liveEnd">End show</button><button id="liveReset">Reset session</button></div><div class="libtop">
+</section><section id="homeView" class="workspace"><div class="hero"><div><small>NEWSROOM WORKSPACE</small><h2>Welcome to Rundown Studio</h2><p class="muted">Plan, prepare and take your next show on air.</p></div><button class="primary" id="homeNew">+ New rundown</button></div><div class="dashgrid" id="homeStats"></div><div class="panel"><div class="libtop"><h2>Recent rundowns</h2><button id="homeLibrary">Browse library</button></div><input type="text" id="homeSearch" placeholder="Search all rundowns…" style="width:100%;margin-bottom:12px"><div id="homeRecent"></div></div></section><section id="liveView" class="workspace hidden"><div class="hero"><div><small>LIVE PRODUCTION</small><h2 id="liveTitle"></h2><p id="liveState" class="muted"></p><small id="prompterPresence" class="muted" role="status" title="Latest successful sync from any prompter on this rundown"></small></div><button id="liveStart" class="primary">Start show</button></div><div class="dashgrid" id="liveMetrics"></div><div class="dashgrid"><div class="panel"><small>CURRENT STORY</small><h2 id="liveCurrent">—</h2><span id="liveCurrentStatus"></span><div id="liveClock" class="bigtime">0:00</div><p id="liveRemaining"></p><p id="liveCues" class="muted"></p></div><div class="panel"><small>UP NEXT</small><h2 id="liveNext">—</h2><span id="liveNextStatus"></span><p id="liveNextInfo"></p></div></div><div class="liveControls"><button id="liveTake" class="primary">Take next →</button><button id="liveSkip">Skip next</button><button id="liveEnd">End show</button><button id="liveReset">Reset session</button></div><div class="libtop">
   <button id="toggleRundown" aria-expanded="true" aria-controls="runningOrder">Collapse rundown</button>
   <button id="fullRundown" aria-pressed="false" aria-controls="liveQueue">Full rundown</button>
 </div>
@@ -1006,6 +1006,7 @@ function applyShared(incoming) {
   if (!activeShow) {
     if (!isPrompt) $('syncLoading').textContent = 'An admin needs to initialize the shared library.';
     if (isPrompt) {
+      sharedReady = false;
       $('pcontent').textContent = 'This rundown is unavailable. Open it again from the library.';
       setRunning(false);
     }
@@ -1120,7 +1121,55 @@ function refreshEditor(old, sameShow) {
 function cacheDevice() {
   try { sessionStorage.setItem(deviceKey,JSON.stringify(library)); } catch {}
 }
+let lastPrompterCheck = 0;
+let prompterRundown = null;
+let prompterRequest = null;
+
+async function checkPrompter() {
+  const rundown = library.active;
+  if (!sharedReady || !rundown || (!isPrompt && view !== 'live')) return;
+  const indicator = $('prompterPresence');
+  if (prompterRundown !== rundown) {
+    prompterRundown = rundown;
+    lastPrompterCheck = 0;
+    prompterRequest?.abort();
+    prompterRequest = null;
+    if (!isPrompt) {
+      indicator.classList.remove('wf-ready','wf-warn');
+      indicator.textContent = 'Checking prompter…';
+    }
+  }
+  if (prompterRequest || Date.now()-lastPrompterCheck < 4000) return;
+  lastPrompterCheck = Date.now();
+  const request = new AbortController();
+  prompterRequest = request;
+  const timeout = setTimeout(()=>request.abort(),6000);
+  try {
+    const response = await fetch('/.netlify/functions/workspace?prompter='+encodeURIComponent(rundown), {
+      method:isPrompt ? 'PUT' : 'GET',cache:'no-store',signal:request.signal
+    });
+    if (!response.ok) throw new Error();
+    if (isPrompt) return;
+    const {age} = await response.json();
+    if (prompterRequest !== request || library.active !== rundown) return;
+    const label = age === null ? 'No prompter detected' : age < 12
+      ? 'Prompter connected' : 'Prompter last synced '+age+'s ago';
+    if (indicator.textContent !== label) indicator.textContent = label;
+    indicator.classList.toggle('wf-warn',age >= 12);
+    indicator.classList.toggle('wf-ready',age !== null && age < 12);
+  } catch {
+    if (!isPrompt && prompterRequest === request && library.active === rundown) {
+      indicator.textContent = 'Prompter status unavailable';
+      indicator.classList.remove('wf-ready','wf-warn');
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (prompterRequest === request) prompterRequest = null;
+  }
+}
+
 function setSyncStatus(value) {
+  if (isPrompt && value === 'Live · synced') checkPrompter();
   $('connection').textContent = value;
   $('syncStatus').textContent = value;
   $('syncLoading').textContent = value;
@@ -1933,7 +1982,13 @@ function reviewScript(id) {
   const pinned = state.stories.find(story => story.id === id);
   reviewId = pinned?.id ?? null;
   const story = pinned || currentLive() || upcoming()[0];
-  $('followStory').setAttribute('aria-pressed', String(!pinned));
+  const onAir = session().running ? currentLive() : null;
+  const follow = $('followStory');
+  follow.setAttribute('aria-pressed', String(!pinned));
+  const away = !!pinned && !!onAir && pinned.id !== onAir.id;
+  follow.textContent = away
+    ? 'Return to '+onAir.page+' · On air' : 'Follow current story';
+  follow.classList.toggle('primary', away);
   $('reviewTitle').textContent = story ? story.page+' · '+story.slug : 'No current story';
   const target = $('reviewText');
   const previous = target.dataset.story;
@@ -2015,7 +2070,7 @@ function renderProductionTable(queue, production) {
   queue.scrollLeft = scrollLeft;
 }
 
-function renderLive(clockOnly = false){let p=session(),s=currentLive(),next=upcoming()[0],now=Date.now();$('liveTitle').textContent=state.name;$('liveState').textContent=p.running?'● ON AIR':p.ended?'Show ended':'Ready to start';$('liveCurrent').textContent=s?s.page+' · '+s.slug:'—';$('liveClock').textContent=dur(s&&p.running?elapsed(p.storyStart,now):0);let remaining=s?seconds(s.est)-elapsed(p.storyStart,now):0;$('liveRemaining').textContent=s?(remaining<0?'Over by ':'Remaining ')+dur(Math.abs(remaining)):'No current story';$('liveRemaining').className=remaining<0?'wf-warn':'';$('liveCues').textContent=s?[s.shot,s.effect,s.graphic,s.vtr].filter(Boolean).join(' · '):'';$('liveNext').textContent=next?next.page+' · '+next.slug:'End of show';$('liveNextInfo').textContent=next?next.est+' estimated · '+(ready(next)?'Ready':workflow(next).status+' / checks pending'):'';let root=$('liveMetrics');root.replaceChildren();let total=p.started?elapsed(p.started,p.running?now:p.ended||now):0, target=seconds(state.end)-seconds(state.air);if(target<0)target+=86400;let predicted=total+(p.running&&s?Math.max(0,remaining):0)+upcoming().reduce((a,x)=>a+seconds(x.est),0);metric(root,'Show elapsed',dur(total));metric(root,'Recorded actuals',dur(state.stories.filter(x=>p.completed.includes(x.id)).reduce((a,x)=>a+seconds(x.actual),0)));metric(root,p.ended?'Final over / under':'Projected over / under',( (p.ended?total:predicted)-target>0?'+':'')+dur((p.ended?total:predicted)-target));metric(root,'Stories ready',active().filter(ready).length+' / '+active().length);$('liveStart').disabled=p.running||!!p.ended||!active().length;$('liveTake').disabled=!p.running;const shortcut = p.running && next && canProduce();
+function renderLive(clockOnly = false){if (!clockOnly) checkPrompter();let p=session(),s=currentLive(),next=upcoming()[0],now=Date.now();$('liveTitle').textContent=state.name;$('liveState').textContent=p.running?'● ON AIR':p.ended?'Show ended':'Ready to start';$('liveCurrent').textContent=s?s.page+' · '+s.slug:'—';$('liveClock').textContent=dur(s&&p.running?elapsed(p.storyStart,now):0);let remaining=s?seconds(s.est)-elapsed(p.storyStart,now):0;$('liveRemaining').textContent=s?(remaining<0?'Over by ':'Remaining ')+dur(Math.abs(remaining)):'No current story';$('liveRemaining').className=remaining<0?'wf-warn':'';$('liveCues').textContent=s?[s.shot,s.effect,s.graphic,s.vtr].filter(Boolean).join(' · '):'';$('liveNext').textContent=next?next.page+' · '+next.slug:'End of show';$('liveNextInfo').textContent=next?next.est+' estimated · '+(ready(next)?'Ready':workflow(next).status+' / checks pending'):'';let root=$('liveMetrics');root.replaceChildren();let total=p.started?elapsed(p.started,p.running?now:p.ended||now):0, target=seconds(state.end)-seconds(state.air);if(target<0)target+=86400;let predicted=total+(p.running&&s?Math.max(0,remaining):0)+upcoming().reduce((a,x)=>a+seconds(x.est),0);metric(root,'Show elapsed',dur(total));metric(root,'Recorded actuals',dur(state.stories.filter(x=>p.completed.includes(x.id)).reduce((a,x)=>a+seconds(x.actual),0)));metric(root,p.ended?'Final over / under':'Projected over / under',( (p.ended?total:predicted)-target>0?'+':'')+dur((p.ended?total:predicted)-target));metric(root,'Stories ready',active().filter(ready).length+' / '+active().length);$('liveStart').disabled=p.running||!!p.ended||!active().length;$('liveTake').disabled=!p.running;const shortcut = p.running && next && canProduce();
 $('liveTake').textContent = !next ? 'Finish show' : shortcut ? 'Take next → · Space' : 'Take next →';
 if (shortcut) $('liveTake').setAttribute('aria-keyshortcuts','Space');
 else $('liveTake').removeAttribute('aria-keyshortcuts');
@@ -2090,7 +2145,21 @@ $('fullRundown').onclick = () => {
   $('liveQueue').scrollTop = $('liveQueue').scrollLeft = 0;
   renderLive();
 };
-$('followStory').onclick=()=>reviewScript(null);$('homeBtn').onclick=()=>showView('home');$('editBtn').onclick=()=>showView('edit');$('liveBtn').onclick=()=>showView('live');$('homeNew').onclick=()=>{folderView=null;$('libSearch').value='';$('libNew').click()};$('homeLibrary').onclick=()=>showView('library');$('homeSearch').oninput=renderHome;$('liveStart').onclick=()=>{if(!active().length)return;if(active().some(s=>!ready(s))&&!confirm('Some stories are not production-ready. Start anyway?'))return;if(state.stories.some(s=>s.actual)&&!confirm('Start a new timing session and clear existing actuals?'))return;state.stories.forEach(s=>s.actual='');let now=Date.now();reviewId=null;state.production={running:true,started:now,ended:0,current:null,storyStart:now,completed:[],skipped:[]};takeStory(active()[0],now);renderLive()};$('liveTake').onclick=()=>{let p=session();if(!p.running)return;let n=upcoming()[0],now=Date.now();if(!n){endProduction(now);return}finishStory(now);takeStory(n,now);renderLive()};$('liveSkip').onclick=()=>{let n=upcoming()[0];if(n&&confirm('Skip '+n.page+' in this production session?')){session().skipped.push(n.id);sync();renderLive()}};$('liveEnd').onclick=()=>{if(session().running&&confirm('End the show and record the current actual?'))endProduction()};$('liveReset').onclick=()=>{if(!session().running&&confirm('Reset production session and clear all actuals?')){delete state.production;state.stories.forEach(s=>s.actual='');sync();renderLive()}};setInterval(()=>{if(view==='live')renderLive(true)},250);showView('home')}
+$('followStory').onclick = () => {
+  reviewScript(null);
+  const current = currentLive();
+  if (!session().running || !current) return;
+  const queue = $('liveQueue');
+  const row = queue.querySelector('.onair');
+  if (row && !$('runningOrder').hidden && queue.scrollHeight > queue.clientHeight) {
+    const offset = row.getBoundingClientRect().top - queue.getBoundingClientRect().top;
+    queue.scrollTop += offset - (queue.clientHeight - row.offsetHeight)/2;
+  }
+  $('reviewText').focus({preventScroll:true});
+  $('reviewTitle').scrollIntoView({block:'nearest'});
+};
+$('homeBtn').onclick=()=>showView('home');$('editBtn').onclick=()=>showView('edit');$('liveBtn').onclick=()=>showView('live');$('homeNew').onclick=()=>{folderView=null;$('libSearch').value='';$('libNew').click()};$('homeLibrary').onclick=()=>showView('library');$('homeSearch').oninput=renderHome;$('liveStart').onclick=()=>{if(!active().length)return;if(active().some(s=>!ready(s))&&!confirm('Some stories are not production-ready. Start anyway?'))return;if(state.stories.some(s=>s.actual)&&!confirm('Start a new timing session and clear existing actuals?'))return;state.stories.forEach(s=>s.actual='');let now=Date.now();reviewId=null;state.production={running:true,started:now,ended:0,current:null,storyStart:now,completed:[],skipped:[]};takeStory(active()[0],now);renderLive()};$('liveTake').onclick=()=>{let p=session();if(!p.running)return;let n=upcoming()[0],now=Date.now();if(!n){endProduction(now);return}finishStory(now);takeStory(n,now);renderLive()};$('liveSkip').onclick=()=>{let n=upcoming()[0];if(n&&confirm('Skip '+n.page+' in this production session?')){session().skipped.push(n.id);sync();renderLive()}};$('liveEnd').onclick=()=>{if(session().running&&confirm('End the show and record the current actual?'))endProduction()};$('liveReset').onclick=()=>{if(!session().running&&confirm('Reset production session and clear all actuals?')){delete state.production;state.stories.forEach(s=>s.actual='');sync();renderLive()}};setInterval(()=>{if(view==='live')renderLive(true)},250);
+setInterval(checkPrompter,4000);showView('home')}
 let running=false,last=0,frame=0,carry=0,velocity=0,targetSpeed=0;function currentAnchor(){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38,items=[...$('pcontent').querySelectorAll('.pstory')],el=items.find(x=>x.getBoundingClientRect().bottom>top);return el?{id:el.dataset.id,offset:top-el.getBoundingClientRect().top,old:sc.scrollTop}: {old:sc.scrollTop}}function renderPrompt(){const {rows}=rundownTiming();let anchor=currentAnchor(),pc=$('pcontent');pc.replaceChildren();for(let s of active().filter(s=>!state.production?.running||!state.production.skipped.includes(s.id))){let section=document.createElement('section');section.className='pstory';section.dataset.id=s.id;let heading=document.createElement('div');heading.className='pheading';heading.textContent=s.page+' · '+s.slug;heading.hidden=!$('headings').checked;let body=document.createElement('div');body.className='pbody';body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value;body.innerHTML=styled(s,rows.get(s.id));section.append(heading,body);pc.append(section)}if(!active().length)pc.textContent='No active stories.';let target=[...pc.querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}else $('scroll').scrollTop=anchor.old||0}function updateSpeed(v){targetSpeed=Math.max(-300,Math.min(300,v));$('speed').value=Math.round(targetSpeed);$('speedReadout').textContent=(targetSpeed>0?'+':'')+Math.round(targetSpeed)+' px/s';}function setRunning(on){running=on;$('play').textContent=on?'⏸ Pause':'▶ Play';if(on&&!frame){last=0;frame=requestAnimationFrame(tick)}}function tick(t){frame=0;let dt=last?Math.min((t-last)/1000,.05):0;last=t;let goal=running?targetSpeed:0;velocity+=(goal-velocity)*(1-Math.exp(-dt/.18));if(Math.abs(velocity-goal)<.1)velocity=goal;let sc=$('scroll');carry+=velocity*dt;let pixels=Math.trunc(carry);if(pixels){let before=sc.scrollTop;sc.scrollTop+=pixels;carry-=pixels;if(sc.scrollTop===before)carry=0}if(running||Math.abs(velocity)>.1){frame=requestAnimationFrame(tick)}else{velocity=0;carry=0;last=0}}function toggle(){if(running){setRunning(false)}else{setRunning(true)}}function jump(d){let sc=$('scroll'),els=[...$('pcontent').querySelectorAll('.pstory')],top=sc.getBoundingClientRect().top+sc.clientHeight*.38;let e=d>0?els.find(x=>x.getBoundingClientRect().top>top+8):els.reverse().find(x=>x.getBoundingClientRect().top<top-8);if(e)sc.scrollTop+=e.getBoundingClientRect().top-top}
 if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$('prompt').classList.remove('hidden');$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('size').oninput=()=>{$('pcontent').style.fontSize=$('size').value+'px'};$('mirror').onchange=()=>{$('pcontent').style.transform=$('mirror').checked?'scaleX(-1)':''};$('headings').onchange=renderPrompt;const prefKey='rundown-prompter-display-v3',prefIds=['readCase','cueCase','readFont','readSpacing','readBold','size','mirror','headings'];let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{}}catch{}for(const id of prefIds){let el=$(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id]}}function applyDisplay(){let pc=$('pcontent');pc.style.fontSize=$('size').value+'px';pc.style.transform=$('mirror').checked?'scaleX(-1)':'';pc.style.setProperty('--reading-font',({system:'system-ui,sans-serif',arial:'Arial,sans-serif',mono:'monospace',serif:'Georgia,serif'})[$('readFont').value]||'system-ui,sans-serif');pc.style.setProperty('--reading-line-height',$('readSpacing').value||'1.4');pc.style.setProperty('--reading-weight',$('readBold').checked?'700':'400');for(const body of pc.querySelectorAll('.pbody')){body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value}for(const h of pc.querySelectorAll('.pheading'))h.hidden=!$('headings').checked}function saveDisplay(){let p={};for(const id of prefIds){let el=$(id);p[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}}for(const id of prefIds){$(id).oninput=()=>{const anchor=currentAnchor();applyDisplay();let target=[...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}saveDisplay()};$(id).onchange=$(id).oninput}applyDisplay();updateSpeed(Number($('speed').value));$('speed').oninput=()=>{updateSpeed(Number($('speed').value));if(targetSpeed||running)setRunning(true)};$('speed').onchange=$('speed').oninput;$('stopMotion').onclick=()=>{updateSpeed(0)};$('scroll').addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?$('scroll').clientHeight:1);if(!delta)return;let base=running?targetSpeed:0;let change=Math.sign(delta)*Math.min(65,Math.abs(delta)*.22);let next=base+change;if(Math.abs(next)<3)next=0;updateSpeed(next);setRunning(true)},{passive:false});const fitBar=()=>{$('scroll').style.top=document.querySelector('.pbar').offsetHeight+'px'};fitBar();if(window.ResizeObserver)new ResizeObserver(fitBar).observe(document.querySelector('.pbar'));window.addEventListener('resize',fitBar);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.target.matches('input,button,select'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowDown'){e.preventDefault();jump(1)}if(e.key==='ArrowUp'){e.preventDefault();jump(-1)}});$('pcontent').textContent='Connecting to the rundown…';if(window.opener)window.opener.postMessage({request:true},location.origin);}else{let tr=document.createElement('tr');for(let label of ['Controls',...fields.map(f=>f[1]),'Front Time','Back Time']){let th=document.createElement('th');th.textContent=label;tr.append(th)}$('thead').append(tr);$('anchorSettings').onclick=()=>$('anchorPanel').classList.toggle('hidden');$('addAnchor').onclick=()=>{let n=1;while(state.anchors.some(a=>a.cue.toUpperCase()==='ANCHOR '+n))n++;state.anchors.push({cue:'ANCHOR '+n,name:''});sync();renderAnchors()};$('showName').oninput=()=>{state.name=$('showName').value;sync()};for(let id of ['air','end'])$(id).onchange=()=>{state[id]=$(id).value;timing();sync()};$('add').onclick=()=>{let p=prompt('Page number (e.g. A3 or C1)', 'A'+(state.stories.filter(s=>/^A/i.test(s.page)).length+1));if(p===null)return;let s=make(p);state.stories.push(s);selected=s.id;sync();render()};$('renumber').onclick=()=>{if(state.stories.some(s=>s.locked)){alert('Unlock all stories before renumbering.');return}if(!confirm('Renumber stories within their existing letter blocks?'))return;let counts={};for(let s of state.stories){let b=(s.page.match(/^[A-Za-z]+/)||['A'])[0].toUpperCase();counts[b]=(counts[b]||0)+1;s.page=b+counts[b]}sync();render()};$('script').oninput=()=>{let s=getStory();if(canWrite(s)){s.script=safeHTML($('script').innerHTML);wordCount();sync()}};$('script').onpaste=e=>{e.preventDefault();if(!canWrite(getStory()))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};for(let b of document.querySelectorAll('[data-format],[data-cue],#clearFormat')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!canWrite(getStory()))return;$('script').focus();if(b.dataset.cue){let sel=window.getSelection(),t=sel.toString();document.execCommand('insertText',false,b.dataset.cue[0]+t+b.dataset.cue[1])}else document.execCommand(b.id==='clearFormat'?'removeFormat':b.dataset.format,false,b.dataset.value||null);$('script').dispatchEvent(new Event('input'))}}$('wpm').oninput=wordCount;$('applyDuration').onclick=()=>{let s=getStory();if(canWrite(s)){s.est=dur(wordCount());sync();renderRows()}};function prompterLink() {
   const url = new URL('/',location.origin);
