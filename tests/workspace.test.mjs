@@ -7,6 +7,13 @@ let record = {revision:0,library:{folders:[],rundowns:[]}};
 const db = {
   async sql(parts,...values) {
     const query = parts.join('?');
+    if (query.includes('INSERT INTO studio_prompter_checkins')) {
+      assert.equal(values[0],values[1]);
+      return record.library.rundowns.some(r=>r.id===values[0]) ? [{rundown_id:values[0]}] : [];
+    }
+    if (query.includes('FROM studio_prompter_checkins')) {
+      return values[0]==='show' ? [{age:12}] : [];
+    }
     if (query.includes('FROM studio_script_history')) {
       assert.deepEqual(values,['show','1']);
       return [{revision:1,script:'Original'}];
@@ -239,3 +246,16 @@ await attempt(data=>{data.folders.push({id:'folder',name:'Season'});data.templat
 await tier('director',[]);
 await attempt((data,s)=>{s.script='Lost producer access'},403);
 console.log('Stacked role and review permissions passed.');
+
+const beforeCheck = structuredClone(record);
+originVerified = false;
+const report = id => handler(new Request(url+'?prompter='+id,{method:'PUT'}));
+assert.equal((await report('show')).status,204);
+assert.equal(originVerified,true);
+assert.equal((await report('missing')).status,404);
+assert.deepEqual(await (await get('?prompter=show')).json(),{age:12});
+assert.deepEqual(await (await get('?prompter=other')).json(),{age:null});
+assert.deepEqual(record,beforeCheck);
+account = null;
+assert.equal((await get('?prompter=show')).status,401);
+assert.equal((await report('show')).status,401);

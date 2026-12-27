@@ -165,6 +165,28 @@ export default async function workspace(request) {
   const role = highestRole(user.roles);
   if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
   if (request.method === 'PUT') verifyRequestOrigin(request);
+  const params = new URL(request.url).searchParams;
+  if (params.has('prompter')) {
+    const rundown = params.get('prompter');
+    if (!rundown) return json({error:'Missing rundown'},400);
+    if (request.method === 'PUT') {
+      // A display check-in must never change the workspace revision or script history.
+      const [saved] = await db.sql`
+        INSERT INTO studio_prompter_checkins (rundown_id,checked_at)
+        SELECT ${rundown}, now() FROM studio_workspace
+        WHERE id=1 AND EXISTS (
+          SELECT 1 FROM jsonb_array_elements(library->'rundowns') entry
+          WHERE entry->>'id' = ${rundown}
+        )
+        ON CONFLICT (rundown_id) DO UPDATE SET checked_at=EXCLUDED.checked_at
+        RETURNING rundown_id`;
+      return saved ? new Response(null,{status:204,headers}) : json({error:'Rundown unavailable'},404);
+    }
+    const [last] = await db.sql`
+      SELECT GREATEST(0, floor(extract(epoch FROM now()-checked_at)))::integer AS age
+      FROM studio_prompter_checkins WHERE rundown_id=${rundown}`;
+    return json({age:last?.age ?? null});
+  }
   await db.sql`
     WITH changed AS (
       INSERT INTO studio_members (id,email,role,display_name) VALUES (${user.id},${user.email},${role},${displayName})
@@ -184,7 +206,6 @@ export default async function workspace(request) {
   const access = {...member,members:role==='student'?[]:row.members};
   const current = {revision:row.revision,library:{templates:[],...row.library},access};
   if (request.method === 'GET') {
-    const params = new URL(request.url).searchParams;
     if (!params.has('history')) return json(current);
     const rundown = params.get('rundown');
     const story = params.get('history');
