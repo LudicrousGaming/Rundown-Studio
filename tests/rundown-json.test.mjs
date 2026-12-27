@@ -11,7 +11,7 @@ const $=key=>nodes[key]??=element();
 const library={active:'active',folders:[{id:'f',name:'News'}],rundowns:[
   {id:'active',folder:'f',data:{name:'Morning',stories:[]}},
   {id:'other',folder:'f',data:{name:'Evening',air:'18:00',end:'18:30',anchors:[],
-    stories:[{id:'old',slug:'Story',page:'A1',script:'[SHOT]',shot:'Camera 2',actual:'0:30',locked:true,assigneeIds:['writer']}],
+    stories:[{id:'old',slug:'Story',page:'A1',script:'[SHOT]',packageScript:{runtime:'1:12',lines:[{id:'old-line',video:'Wide',audio:'VO'}]},shot:'Camera 2',actual:'0:30',locked:true,assigneeIds:['writer']}],
     production:{running:true}}}
 ]};
 let admin=true,download,filename,next=0;
@@ -40,6 +40,11 @@ assert.equal(imported.folder,'f');
 assert.notEqual(imported.id,'other');
 assert.notEqual(imported.data.stories[0].id,'old');
 assert.equal(imported.data.stories[0].script,'[SHOT]');
+const pkg = imported.data.stories[0].packageScript;
+assert.equal(pkg.runtime,'1:12');
+assert.notEqual(pkg.lines[0].id,'old-line');
+assert.equal(pkg.lines[0].video,'Wide');
+assert.equal(pkg.lines[0].audio,'VO');
 assert.equal(imported.data.stories[0].actual,'0:30');
 assert.equal(imported.data.stories[0].locked,undefined);
 assert.equal(imported.data.stories[0].assigneeIds,undefined);

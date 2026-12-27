@@ -4,24 +4,12 @@ const source = readFileSync(new URL('../netlify/functions/workspace.mjs',import.
 let account = null, originVerified = false;
 const members = [];
 let record = {revision:0,library:{folders:[],rundowns:[]}};
-let facts = {};
 const db = {
   async sql(parts,...values) {
     const query = parts.join('?');
     if (query.includes('FROM studio_script_history')) {
       assert.deepEqual(values,['show','1']);
       return [{revision:1,script:'Original'}];
-    }
-    if (query.includes('LEFT JOIN studio_fact_checks')) {
-      assert.deepEqual(values,['show','1']);
-      return [{...facts,workspaceRevision:record.revision,library:record.library}];
-    }
-    if (query.includes('INSERT INTO studio_fact_checks')) {
-      const [show,id,entries,workspaceRevision,revision] = values;
-      assert.deepEqual([show,id],['show','1']);
-      if (revision !== (facts.revision ?? 0) || workspaceRevision !== record.revision) return [];
-      facts = {revision:revision+1,entries:JSON.parse(entries)};
-      return [facts];
     }
     if (query.includes('INSERT INTO studio_members')) {
       const [id,email,role,displayName] = values;
@@ -219,11 +207,18 @@ assert.equal((await get(history)).status,200);
 await tier('unassigned',[]);
 assert.equal((await get(history)).status,403);
 assert.equal((await get('?rundown=missing&history=1')).status,404);
+const pkg = {runtime:'1:30',lines:[{id:'one',video:'Wide',audio:'VO'}]};
+await attempt((data,s)=>{s.packageScript=pkg},403);
+await tier('writer',[]);
+await attempt((data,s)=>{s.packageScript=pkg},200);
+await attempt((data,s)=>{s.packageScript.runtime='1:90'},400);
+await attempt((data,s)=>{s.packageScript.lines.push({...pkg.lines[0]})},400);
 await tier('desk',['editor']);
 assert.equal((await (await get(history)).json()).versions[0].script,'Original');
 await attempt((data,s)=>{s.script='Editor copy';s.workflow.status='Approved';s.assigneeIds=['writer','other']},200);
 await attempt((data,s)=>{s.locked=true},200);
 await attempt((data,s)=>{s.script='Locked'},403);
+await attempt((data,s)=>{delete s.packageScript},403);
 await attempt((data,s)=>{s.locked=false},200);
 await attempt((data,s)=>{s.actual='0:20'},403);
 await attempt(data=>{data.rundowns[0].data.production={completed:[],skipped:[],running:true}},403);
@@ -244,22 +239,3 @@ await attempt(data=>{data.folders.push({id:'folder',name:'Season'});data.templat
 await tier('director',[]);
 await attempt((data,s)=>{s.script='Lost producer access'},403);
 console.log('Stacked role and review permissions passed.');
-
-const factQuery = '?rundown=show&facts=1';
-const saveFacts = (revision,entries) => handler(new Request(url+factQuery,{
-  method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({revision,entries})
-}));
-const claim = {claim:'Attendance doubled',source:'School report',verified:true};
-assert.equal((await get(factQuery)).status,403);
-assert.equal((await saveFacts(0,[claim])).status,403);
-await tier('other',[]);
-assert.deepEqual(await (await get(factQuery)).json(),{revision:0,entries:[]});
-assert.equal((await saveFacts(0,[{...claim,source:''}])).status,400);
-assert.equal((await saveFacts(0,[claim])).status,200);
-assert.equal((await saveFacts(0,[])).status,409);
-await tier('desk',['editor']);
-assert.deepEqual(await (await get(factQuery)).json(),{revision:1,entries:[claim]});
-assert.equal(JSON.stringify(await (await get()).json()).includes(claim.source),false);
-await attempt(data=>{data.rundowns[0].data.stories.find(s=>s.id==='1').locked=true},200);
-assert.equal((await saveFacts(1,[])).status,403);
-assert.equal((await get(factQuery)).status,200);

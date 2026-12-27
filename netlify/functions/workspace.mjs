@@ -14,16 +14,22 @@ function validList(list, check) {
   });
 }
 
+function validPackage(value) {
+  return value === undefined || (value && typeof value.runtime === 'string' &&
+    /^\d{1,3}:[0-5]\d$/.test(value.runtime) &&
+    validList(value.lines,line => !!line.id && typeof line.video === 'string' && typeof line.audio === 'string'));
+}
+
 function validTemplate(template) {
   const {name,data} = template;
   if (typeof name !== 'string' || !name.trim() || name.length > 100) return false;
   if (!data || typeof data.air !== 'string' || typeof data.end !== 'string' ||
       !Array.isArray(data.anchors) || !data.anchors.every(a=>typeof a?.cue==='string' && typeof a.name==='string') ||
       !Array.isArray(data.stories) || !data.stories.length) return false;
-  const allowed = new Set([...writingFields,'floated']);
+  const allowed = new Set([...writingFields,'floated','packageScript']);
   return data.stories.every(story=>story && typeof story.page==='string' && typeof story.slug==='string' &&
     typeof story.script==='string' && Object.keys(story).every(key=>allowed.has(key) &&
-      (key==='floated' ? typeof story[key]==='boolean' : typeof story[key]==='string')));
+      (key==='packageScript' ? validPackage(story[key]) : key==='floated' ? typeof story[key]==='boolean' : typeof story[key]==='string')));
 }
 
 function validLibrary(value) {
@@ -48,7 +54,7 @@ function validLibrary(value) {
       show.anchors.every(a => typeof a?.cue === 'string' && typeof a.name === 'string') &&
       validList(show.stories, s =>
         (s.locked === undefined || typeof s.locked === 'boolean') &&
-        validAssignees(s) &&
+        validAssignees(s) && validPackage(s.packageScript) &&
         ['page','slug','script','actual','est'].every(key => typeof s[key] === 'string') &&
         [...writingFields].every(key => s[key] === undefined || typeof s[key] === 'string') &&
         (!s.workflow || (typeof s.workflow.status === 'string' && typeof s.workflow.notes === 'string' &&
@@ -144,52 +150,9 @@ function permitted(before, after, member, members) {
   return true;
 }
 
-const studentFields = new Set([...writingFields,'workflow']);
+const studentFields = new Set([...writingFields,'workflow','packageScript']);
 const editorFields = new Set([...studentFields,'assigneeId','assigneeIds','locked']);
 const lockedFields = new Set(['locked','actual']);
-
-async function factChecks(request, db, user, role, params) {
-  const rundown = params.get('rundown');
-  const story = params.get('facts');
-  const [row] = await db.sql`
-    SELECT w.revision AS "workspaceRevision", w.library, f.revision, f.entries
-    FROM studio_workspace w
-    LEFT JOIN studio_fact_checks f ON f.rundown_id = ${rundown} AND f.story_id = ${story}
-    WHERE w.id = 1`;
-  const show = row.library.rundowns.find(item => item.id === rundown);
-  const item = show?.data.stories.find(entry => entry.id === story);
-  if (!item) return json({error:'Story unavailable'},404);
-  if (role === 'student' && !assignees(item).includes(user.id)) {
-    return json({error:'Story access changed'},403);
-  }
-  const revision = row.revision ?? 0;
-  if (request.method === 'GET') return json({revision, entries:row.entries ?? []});
-  if (item.locked) return json({error:'Story locked'},403);
-  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
-    return json({error:'Expected JSON'},415);
-  }
-  const body = await request.json().catch(()=>null);
-  const entries = body?.entries;
-  if (!Array.isArray(entries) || entries.length > 100 || !entries.every(entry =>
-    typeof entry?.claim === 'string' && entry.claim.trim() && entry.claim.length <= 1000 &&
-    typeof entry.source === 'string' && entry.source.length <= 2000 &&
-    typeof entry.verified === 'boolean' && (!entry.verified || entry.source.trim()))) {
-    return json({error:'Invalid fact checks'},400);
-  }
-  if (body.revision !== revision) return json({error:'Fact checks changed'},409);
-  const clean = entries.map(({claim,source,verified})=>({claim:claim.trim(),source:source.trim(),verified}));
-  // Recheck the authorization snapshot under a row lock before committing.
-  const [saved] = await db.sql`
-    INSERT INTO studio_fact_checks (rundown_id,story_id,entries)
-    SELECT ${rundown}, ${story}, ${JSON.stringify(clean)}::jsonb
-    FROM studio_workspace WHERE id = 1 AND revision = ${row.workspaceRevision}
-    FOR SHARE
-    ON CONFLICT (rundown_id,story_id) DO UPDATE
-    SET entries = EXCLUDED.entries, revision = studio_fact_checks.revision + 1
-    WHERE studio_fact_checks.revision = ${revision}
-    RETURNING revision, entries`;
-  return saved ? json(saved) : json({error:'Story or fact checks changed'},409);
-}
 
 export default async function workspace(request) {
   const user = await getUser();
@@ -202,8 +165,6 @@ export default async function workspace(request) {
   const role = highestRole(user.roles);
   if (!['GET','PUT'].includes(request.method)) return json({error:'Method not allowed'},405);
   if (request.method === 'PUT') verifyRequestOrigin(request);
-  const params = new URL(request.url).searchParams;
-  if (params.has('facts')) return factChecks(request, db, user, role, params);
   await db.sql`
     WITH changed AS (
       INSERT INTO studio_members (id,email,role,display_name) VALUES (${user.id},${user.email},${role},${displayName})
@@ -223,6 +184,7 @@ export default async function workspace(request) {
   const access = {...member,members:role==='student'?[]:row.members};
   const current = {revision:row.revision,library:{templates:[],...row.library},access};
   if (request.method === 'GET') {
+    const params = new URL(request.url).searchParams;
     if (!params.has('history')) return json(current);
     const rundown = params.get('rundown');
     const story = params.get('history');
