@@ -283,7 +283,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.14.0</strong></p>
+    <p>Version <strong>V1.14.1</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -2015,7 +2015,11 @@ function renderProductionTable(queue, production) {
   queue.scrollLeft = scrollLeft;
 }
 
-function renderLive(clockOnly = false){let p=session(),s=currentLive(),next=upcoming()[0],now=Date.now();$('liveTitle').textContent=state.name;$('liveState').textContent=p.running?'● ON AIR':p.ended?'Show ended':'Ready to start';$('liveCurrent').textContent=s?s.page+' · '+s.slug:'—';$('liveClock').textContent=dur(s&&p.running?elapsed(p.storyStart,now):0);let remaining=s?seconds(s.est)-elapsed(p.storyStart,now):0;$('liveRemaining').textContent=s?(remaining<0?'Over by ':'Remaining ')+dur(Math.abs(remaining)):'No current story';$('liveRemaining').className=remaining<0?'wf-warn':'';$('liveCues').textContent=s?[s.shot,s.effect,s.graphic,s.vtr].filter(Boolean).join(' · '):'';$('liveNext').textContent=next?next.page+' · '+next.slug:'End of show';$('liveNextInfo').textContent=next?next.est+' estimated · '+(ready(next)?'Ready':workflow(next).status+' / checks pending'):'';let root=$('liveMetrics');root.replaceChildren();let total=p.started?elapsed(p.started,p.running?now:p.ended||now):0, target=seconds(state.end)-seconds(state.air);if(target<0)target+=86400;let predicted=total+(p.running&&s?Math.max(0,remaining):0)+upcoming().reduce((a,x)=>a+seconds(x.est),0);metric(root,'Show elapsed',dur(total));metric(root,'Recorded actuals',dur(state.stories.filter(x=>p.completed.includes(x.id)).reduce((a,x)=>a+seconds(x.actual),0)));metric(root,p.ended?'Final over / under':'Projected over / under',( (p.ended?total:predicted)-target>0?'+':'')+dur((p.ended?total:predicted)-target));metric(root,'Stories ready',active().filter(ready).length+' / '+active().length);$('liveStart').disabled=p.running||!!p.ended||!active().length;$('liveTake').disabled=!p.running;$('liveTake').textContent=next?'Take next →':'Finish show';$('liveSkip').disabled=!p.running||!next;$('liveEnd').disabled=!p.running;$('liveReset').disabled=p.running||!p.started;if(clockOnly)return;
+function renderLive(clockOnly = false){let p=session(),s=currentLive(),next=upcoming()[0],now=Date.now();$('liveTitle').textContent=state.name;$('liveState').textContent=p.running?'● ON AIR':p.ended?'Show ended':'Ready to start';$('liveCurrent').textContent=s?s.page+' · '+s.slug:'—';$('liveClock').textContent=dur(s&&p.running?elapsed(p.storyStart,now):0);let remaining=s?seconds(s.est)-elapsed(p.storyStart,now):0;$('liveRemaining').textContent=s?(remaining<0?'Over by ':'Remaining ')+dur(Math.abs(remaining)):'No current story';$('liveRemaining').className=remaining<0?'wf-warn':'';$('liveCues').textContent=s?[s.shot,s.effect,s.graphic,s.vtr].filter(Boolean).join(' · '):'';$('liveNext').textContent=next?next.page+' · '+next.slug:'End of show';$('liveNextInfo').textContent=next?next.est+' estimated · '+(ready(next)?'Ready':workflow(next).status+' / checks pending'):'';let root=$('liveMetrics');root.replaceChildren();let total=p.started?elapsed(p.started,p.running?now:p.ended||now):0, target=seconds(state.end)-seconds(state.air);if(target<0)target+=86400;let predicted=total+(p.running&&s?Math.max(0,remaining):0)+upcoming().reduce((a,x)=>a+seconds(x.est),0);metric(root,'Show elapsed',dur(total));metric(root,'Recorded actuals',dur(state.stories.filter(x=>p.completed.includes(x.id)).reduce((a,x)=>a+seconds(x.actual),0)));metric(root,p.ended?'Final over / under':'Projected over / under',( (p.ended?total:predicted)-target>0?'+':'')+dur((p.ended?total:predicted)-target));metric(root,'Stories ready',active().filter(ready).length+' / '+active().length);$('liveStart').disabled=p.running||!!p.ended||!active().length;$('liveTake').disabled=!p.running;const shortcut = p.running && next && canProduce();
+$('liveTake').textContent = !next ? 'Finish show' : shortcut ? 'Take next → · Space' : 'Take next →';
+if (shortcut) $('liveTake').setAttribute('aria-keyshortcuts','Space');
+else $('liveTake').removeAttribute('aria-keyshortcuts');
+$('liveSkip').disabled=!p.running||!next;$('liveEnd').disabled=!p.running;$('liveReset').disabled=p.running||!p.started;if(clockOnly)return;
 for (const [id,story] of [['liveCurrentStatus',s],['liveNextStatus',next]]) {
   const label = $(id);
   label.textContent = story ? workflow(story).status : '';
@@ -2049,7 +2053,24 @@ row.append(review);
 queue.append(row)}
 reviewScript(reviewId);
 }
+function handleProductionShortcut(event) {
+  if (event.code !== 'Space' || event.defaultPrevented || event.isComposing ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (view !== 'live' || !canProduce() || !session().running ||
+      $('studio').inert || $('studio').classList.contains('hidden') ||
+      document.querySelector('dialog[open]') || $('prompterMenu').matches(':popover-open')) return;
+
+  const take = $('liveTake');
+  const target = event.target;
+  if (target !== take && target !== $('liveBtn') &&
+      (target.isContentEditable || target.closest('input, textarea, select, button, a, summary, [role="button"], [role="textbox"]'))) return;
+  // Suppress native button activation too, including repeats after reaching the last story.
+  event.preventDefault();
+  if (!event.repeat && !take.disabled && upcoming().length) take.click();
+}
+
 function setupWorkspace(){
+document.addEventListener('keydown',handleProductionShortcut);
 $('toggleRundown').onclick = () => {
   const button = $('toggleRundown');
   const collapsed = button.getAttribute('aria-expanded') === 'true';
