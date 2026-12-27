@@ -7,6 +7,10 @@ let record = {revision:0,library:{folders:[],rundowns:[]}};
 const db = {
   async sql(parts,...values) {
     const query = parts.join('?');
+    if (query.includes('FROM studio_script_history')) {
+      assert.deepEqual(values,['show','1']);
+      return [{revision:1,script:'Original'}];
+    }
     if (query.includes('INSERT INTO studio_members')) {
       const [id,email,role,displayName] = values;
       const existing = members.find(m=>m.id===id);
@@ -198,7 +202,13 @@ await attempt((data,s)=>{s.workflow.status='Approved'},403);
 await attempt((data,s)=>{s.workflow.checks.script=true},403);
 await attempt((data,s)=>{s.workflow.notes='Unauthorized'},403);
 await attempt((data,s)=>{s.assigneeIds=['writer','other']},403);
+const history = '?rundown=show&history=1';
+assert.equal((await get(history)).status,200);
+await tier('unassigned',[]);
+assert.equal((await get(history)).status,403);
+assert.equal((await get('?rundown=missing&history=1')).status,404);
 await tier('desk',['editor']);
+assert.equal((await (await get(history)).json()).versions[0].script,'Original');
 await attempt((data,s)=>{s.script='Editor copy';s.workflow.status='Approved';s.assigneeIds=['writer','other']},200);
 await attempt((data,s)=>{s.locked=true},200);
 await attempt((data,s)=>{s.script='Locked'},403);
@@ -207,6 +217,8 @@ await attempt((data,s)=>{s.actual='0:20'},403);
 await attempt(data=>{data.rundowns[0].data.production={completed:[],skipped:[],running:true}},403);
 await attempt(data=>{data.rundowns.push({...structuredClone(data.rundowns[0]),id:'extra'})},403);
 await attempt(data=>{data.rundowns[0].data.stories.push({...story(data),id:'extra'})},403);
+await tier('writer',[]);
+assert.equal((await get(history)).status,200);
 await tier('director',['producer','editor']);
 await attempt((data,s)=>{s.script='Producer copy';s.assigneeIds=['other'];s.workflow.status='Editing'},200);
 await attempt(data=>{data.rundowns.push({...structuredClone(data.rundowns[0]),id:'extra'})},200);
