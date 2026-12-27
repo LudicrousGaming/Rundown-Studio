@@ -14,16 +14,22 @@ function validList(list, check) {
   });
 }
 
+function validPackage(value) {
+  return value === undefined || (value && typeof value.runtime === 'string' &&
+    /^\d{1,3}:[0-5]\d$/.test(value.runtime) &&
+    validList(value.lines,line => !!line.id && typeof line.video === 'string' && typeof line.audio === 'string'));
+}
+
 function validTemplate(template) {
   const {name,data} = template;
   if (typeof name !== 'string' || !name.trim() || name.length > 100) return false;
   if (!data || typeof data.air !== 'string' || typeof data.end !== 'string' ||
       !Array.isArray(data.anchors) || !data.anchors.every(a=>typeof a?.cue==='string' && typeof a.name==='string') ||
       !Array.isArray(data.stories) || !data.stories.length) return false;
-  const allowed = new Set([...writingFields,'floated']);
+  const allowed = new Set([...writingFields,'floated','packageScript']);
   return data.stories.every(story=>story && typeof story.page==='string' && typeof story.slug==='string' &&
     typeof story.script==='string' && Object.keys(story).every(key=>allowed.has(key) &&
-      (key==='floated' ? typeof story[key]==='boolean' : typeof story[key]==='string')));
+      (key==='packageScript' ? validPackage(story[key]) : key==='floated' ? typeof story[key]==='boolean' : typeof story[key]==='string')));
 }
 
 function validLibrary(value) {
@@ -48,7 +54,7 @@ function validLibrary(value) {
       show.anchors.every(a => typeof a?.cue === 'string' && typeof a.name === 'string') &&
       validList(show.stories, s =>
         (s.locked === undefined || typeof s.locked === 'boolean') &&
-        validAssignees(s) &&
+        validAssignees(s) && validPackage(s.packageScript) &&
         ['page','slug','script','actual','est'].every(key => typeof s[key] === 'string') &&
         [...writingFields].every(key => s[key] === undefined || typeof s[key] === 'string') &&
         (!s.workflow || (typeof s.workflow.status === 'string' && typeof s.workflow.notes === 'string' &&
@@ -144,7 +150,7 @@ function permitted(before, after, member, members) {
   return true;
 }
 
-const studentFields = new Set([...writingFields,'workflow']);
+const studentFields = new Set([...writingFields,'workflow','packageScript']);
 const editorFields = new Set([...studentFields,'assigneeId','assigneeIds','locked']);
 const lockedFields = new Set(['locked','actual']);
 
