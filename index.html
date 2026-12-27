@@ -293,7 +293,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
     <p>Created by Ryan Ingram</p>
-    <p>Version <strong>V1.15.2</strong></p>
+    <p>Version <strong>V1.16.0</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -396,7 +396,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <div class="packageColumns"><strong>Video</strong><strong>Audio</strong></div>
   <div id="packageLines"></div>
   <button id="removePackage" type="button">Remove package script</button>
-</section></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue production">[Shot]</span> Use a column name to show this story’s value in the prompter and Production review. Blank fields keep the original cue.</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><button id="submitReview" hidden>Send for review</button><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="followProductionBar" type="checkbox" checked title="Move with Production Take Next"> Follow production</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
+</section></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p>Use <code>{ANCHOR:FIRST}</code> or <code>{ANCHOR:FULL}</code> for a name read aloud. Works with numbered anchors too.</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue production">[Shot]</span> Use a column name to show this story’s value in the prompter and Production review. Blank fields keep the original cue.</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><button id="submitReview" hidden>Send for review</button><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="followProductionBar" type="checkbox" checked title="Move with Production Take Next"> Follow production</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
   <form id="newRundownForm">
     <h2 id="newRundownTitle">New rundown</h2>
     <label>Rundown name<input id="newRundownName" required maxlength="100" value="Untitled newscast"></label>
@@ -1224,6 +1224,12 @@ function seconds(v){if(v==null||v==='')return 0;let a=String(v).trim().split(':'
 function cueText(cue, story, times) {
   const token = cue.slice(1,-1).trim().replace(/\s+/g,' ').toUpperCase();
   if (cue[0] === '{') {
+    const spoken = token.match(/^(.+?):\s*(FIRST|FULL)$/);
+    if (spoken) {
+      const name = state.anchors.find(a=>a.cue.trim().toUpperCase() === spoken[1].trim())?.name.trim();
+      if (!name) return cue;
+      return spoken[2] === 'FIRST' ? name.split(/\s+/)[0] : name;
+    }
     const anchor = state.anchors.find(a=>a.cue.trim().toUpperCase() === token);
     return anchor?.name.trim() ? '{'+anchor.name.trim()+'}' : cue;
   }
@@ -1249,9 +1255,15 @@ function styled(story, times) {
     let last = 0;
     for (const match of text.matchAll(/\{[^{}]*\}|\[[^\[\]]*\]|\([^()]*\)/g)) {
       fragments.append(text.slice(last,match.index));
+      const resolved = cueText(match[0],story,times);
+      if (match[0][0] === '{' && !resolved.startsWith('{')) {
+        fragments.append(resolved);
+        last = match.index+match[0].length;
+        continue;
+      }
       const span = document.createElement('span');
       span.className = 'cue '+({'{':'speaker','[':'production','(':'direction'}[match[0][0]]);
-      span.textContent = cueText(match[0],story,times);
+      span.textContent = resolved;
       fragments.append(span);
       last = match.index+match[0].length;
     }
@@ -1879,7 +1891,7 @@ function setEditorAccess(s) {
   $('applyDuration').disabled = !writable;
   for (const button of document.querySelectorAll('.format button')) button.disabled = !writable;
 }
-function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').textContent=s?s.page+' · '+s.slug:'No story selected';setEditorAccess(s);renderPackage(s);$('script').innerHTML=s?safeHTML(s.script):'';wordCount();renderWorkflow()}function wordCount(){let s=getStory(),t=s?$('script').innerText.replace(/\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,' ').trim():'',n=t?t.split(/\s+/).length:0;let sec=Math.ceil(n*60/(Number($('wpm').value)||150));$('words').textContent=n+' spoken words (approx.)';const runtime = seconds(s?.packageScript?.runtime);
+function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').textContent=s?s.page+' · '+s.slug:'No story selected';setEditorAccess(s);renderPackage(s);$('script').innerHTML=s?safeHTML(s.script):'';wordCount();renderWorkflow()}function wordCount(){let s=getStory(),t=s?$('script').innerText.replace(/\{[^{}]+:\s*(?:first|full)\}/gi, tag=>cueText(tag,s)).replace(/\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,' ').trim():'',n=t?t.split(/\s+/).length:0;let sec=Math.ceil(n*60/(Number($('wpm').value)||150));$('words').textContent=n+' spoken words (approx.)';const runtime = seconds(s?.packageScript?.runtime);
   $('readtime').textContent = s?.packageScript
     ? 'Anchor '+dur(sec)+' + package '+dur(runtime)+' = '+dur(sec+runtime)
     : 'Estimated reading time: '+dur(sec);
