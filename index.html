@@ -247,15 +247,17 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.11.0</strong></p>
+    <p>Version <strong>V1.11.1</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
-<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small> <a id="draftBackup" hidden download="unsaved-edits.json">Download blocked edits</a></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button id="export">Export JSON</button> <button id="import">Import</button> <button class="primary" id="open">↗ Open prompter</button> <button id="copyPrompter">Copy prompter link</button><input type="file" id="importFile" accept="application/json" hidden></div></header><section id="libraryView" class="workspace hidden">
+<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small> <a id="draftBackup" hidden download="unsaved-edits.json">Download blocked edits</a></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button class="primary" id="open">↗ Open prompter</button> <button id="copyPrompter">Copy prompter link</button></div></header><section id="libraryView" class="workspace hidden">
   <div class="hero">
     <div><h2>Rundown library</h2><p id="librarySummary" class="muted"></p></div>
     <div class="libraryActions">
       <button id="libNewFolder">+ New folder</button>
+      <button id="import">Import rundown</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
       <button id="libNew" class="primary">+ New rundown</button>
     </div>
   </div>
@@ -264,6 +266,7 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
       <nav id="libPath" aria-label="Folder path"></nav>
       <input id="libSearch" type="search" placeholder="Search all rundowns…" aria-label="Search all rundowns">
     </div>
+    <p id="rundownImportStatus" role="status" hidden></p>
     <div id="libItems"></div>    <div class="libtop">
       <small>Shared with signed-in studio users</small>
       <div class="libraryActions">
@@ -361,7 +364,7 @@ function updateAccess(next) {
   if (!accessChanged) return;
   $('accountRole').textContent = account.role[0].toUpperCase()+account.role.slice(1);
   for (const id of ['add','renumber','anchorSettings','homeNew','libNew']) $(id).hidden = !canProduce();
-  for (const id of ['libNewFolder','libRestore','import','libBackup','export']) $(id).hidden = !isAdmin();
+  for (const id of ['libNewFolder','libRestore','import','libBackup']) $(id).hidden = !isAdmin();
   $('localBackup').hidden = !isAdmin() || !legacyLibrary;
   $('templateSettings').hidden = $('saveTemplate').hidden = !isAdmin();
   for (const id of ['showName','air','end']) $(id).readOnly = !canProduce();
@@ -494,6 +497,10 @@ function templateData(source, includeScripts = true) {
   if (!source || !Array.isArray(source.stories) || !source.stories.length) {
     throw new Error('A template needs at least one story.');
   }
+  return reusableRundownData(source,includeScripts);
+}
+
+function reusableRundownData(source, includeScripts = true) {
   const time = (value,fallback) => {
     if (value === undefined || value === '') return fallback;
     if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value)) {
@@ -562,6 +569,7 @@ for(let r of library.rundowns.filter(r=>search
   : (r.folder||null)===folderView)){let current=r.id===library.active;row('▤ '+(r.data.name||'Untitled rundown'),(search?(folderLabel(r.folder)||'Library root')+' · ':'')+(current?(state.production?.running?'ON AIR · ':'OPEN · '):'')+r.data.stories.length+' stories · '+new Date(r.updated||Date.now()).toLocaleDateString(),()=>openLibraryShow(r.id,'edit'),[
 libButton('Edit',()=>openLibraryShow(r.id,'edit')),
 libButton('Production',()=>openLibraryShow(r.id,'live')),
+libButton('Export JSON',()=>exportRundown(r)),
 libButton('Rename',()=>{let n=prompt('Rundown name',r.data.name);if(n?.trim()){r.data.name=n.trim();if(current){state=r.data;$('showName').value=state.name;sync()}saveLibraryUI()}}),libButton('Move',()=>moveItem(r,false)),libButton('Duplicate',()=>{let data=JSON.parse(JSON.stringify(r.data));data.name+=' (copy)';delete data.production;data.stories.forEach(s=>{s.id=uid();s.actual="";delete s.locked;delete s.assigneeId;delete s.assigneeIds});library.rundowns.push({id:uid(),folder:r.folder,data,updated:Date.now()});saveLibraryUI()}),libButton('Delete',()=>{if(current){alert('Open a different rundown before deleting this one.');return}if(r.data.stories.some(s=>s.locked)){alert('Unlock all stories before deleting this rundown.');return}if(confirm('Permanently delete '+r.data.name+'?')){library.rundowns=library.rundowns.filter(x=>x.id!==r.id);saveLibraryUI()}})],current)}if(!items.children.length){let empty=document.createElement('div');empty.className='libempty';empty.textContent=search?'No matching rundowns.':'This folder is empty. Create a rundown or move one here.';items.append(empty)}}
 function templateNameError(name, exceptId) {
   if (!name || name.length > 100) return 'Enter a name of 1–100 characters.';
@@ -707,7 +715,69 @@ function setupTemplates() {
   renderTemplates();
 }
 
+function exportRundown(entry) {
+  if (!isAdmin()) return;
+  const link = document.createElement('a');
+  const file = new Blob([JSON.stringify(entry.data,null,2)],{type:'application/json'});
+  link.href = URL.createObjectURL(file);
+  const name = (entry.data.name || '').trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'-');
+  link.download = (name || 'rundown')+'.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+function importedRundown(raw, folder) {
+  if (!raw || !Array.isArray(raw.stories) || (raw.name != null && typeof raw.name !== 'string')) {
+    throw new Error('Choose a single rundown JSON file.');
+  }
+  const data = reusableRundownData(raw);
+  data.name = raw.name?.trim() || 'Imported rundown';
+  data.stories = data.stories.map((row,index)=>{
+    const original = raw.stories[index];
+    const story = {...make(),...row};
+    for (const key of ['writer','editor','actual']) {
+      if (original[key] != null && typeof original[key] !== 'string') throw new Error('Invalid '+key+' in story '+(index+1)+'.');
+      story[key] = original[key] ?? '';
+    }
+    story.workflow = cleanWorkflow(original.workflow);
+    return story;
+  });
+  return {id:uid(),folder,data,updated:Date.now()};
+}
+
+function setupRundownImport() {
+  const input = $('importFile');
+  const message = $('rundownImportStatus');
+  $('import').onclick = () => {
+    if (isAdmin()) input.click();
+  };
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file || !isAdmin()) return;
+    const folder = folderView;
+    message.hidden = false;
+    try {
+      const raw = JSON.parse(await file.text());
+      if (!isAdmin()) return;
+      if (folder && !library.folders.some(item=>item.id===folder)) {
+        throw new Error('The destination folder was removed. Choose another folder and try again.');
+      }
+      const entry = importedRundown(raw,folder);
+      library.rundowns.push(entry);
+      folderView = folder;
+      $('libSearch').value = '';
+      saveLibraryUI();
+      message.textContent = 'Added “'+entry.data.name+'” to '+(folderLabel(folder)||'the library')+'.';
+    } catch (error) {
+      message.textContent = error instanceof SyntaxError ? 'Invalid JSON. Choose a rundown export.' : error.message;
+    } finally {
+      input.value = '';
+    }
+  };
+}
+
 function setupLibrary(){
+  setupRundownImport();
   setupTemplates();
   if (legacyLibrary) {
     $('localBackup').hidden = false;
@@ -1693,7 +1763,7 @@ $('copyPrompter').onclick=async()=>{
   } catch {
     prompt('Copy this link for a signed-in prompter device',link);
   }
-};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='rundown.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let raw=JSON.parse(await e.target.files[0].text());if(!Array.isArray(raw.stories))throw Error();let imported={anchors:normalizeAnchors(raw.anchors),name:String(raw.name||'Imported show'),air:String(raw.air||'17:00:00'),end:String(raw.end||'17:30:00'),anchors:normalizeAnchors(raw.anchors),stories:raw.stories.map(x=>{let s=make();for(let [k] of fields)s[k]=String(x[k]??s[k]);s.script=safeHTML(x.script);s.floated=!!x.floated;s.workflow=cleanWorkflow(x.workflow);return s})};let r={id:uid(),folder:folderView,data:imported,updated:Date.now()};library.rundowns.push(r);saveLibraryUI();activateRundown(r.id)}catch{alert('Invalid rundown file.')}finally{e.target.value=''}};setupStatusColors();setupLibrary();render();setupWorkspace()}
+};setupStatusColors();setupLibrary();render();setupWorkspace()}
 publishChange = startStudioSync({snapshot, apply:applyShared, initial:initialLibrary, status:setSyncStatus, readOnly:isPrompt, resolve:resolveConflict, access:updateAccess, rejected:rejectedEdit});
 </script>
 
