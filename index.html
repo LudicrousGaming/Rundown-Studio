@@ -158,6 +158,18 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
 #settingsPanel .preferenceHeading h2{margin:0}
 #settingsPanel .preferenceReset{font-size:12px;line-height:1.25;padding:5px 9px;min-height:28px;border-radius:6px;white-space:nowrap}
 #settingsPanel .preferenceReset:focus-visible{outline:2px solid #568cf1;outline-offset:2px}
+#studio header{position:relative;padding-right:76px}
+#prompterOptions{position:absolute;top:16px;right:20px;width:36px;height:36px;padding:0;display:grid;place-items:center}
+.prompterIcon{display:block;position:relative;width:19px;height:14px;border:2px solid currentColor;border-radius:3px;margin-bottom:3px}
+.prompterIcon::before,.prompterIcon::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:currentColor;height:2px;border-radius:2px}
+.prompterIcon::before{width:9px;top:2px;box-shadow:0 4px currentColor}
+.prompterIcon::after{width:11px;bottom:-6px}
+#prompterMenu{position:fixed;inset:58px 20px auto auto;margin:0;padding:6px;width:min(188px,calc(100vw - 24px));color:inherit;box-shadow:0 8px 24px #0004}
+#prompterMenu button{display:block;width:100%;text-align:left;background:transparent;border:none;padding:10px 12px}
+#prompterMenu button:hover,#prompterMenu button:focus-visible{background:#384b65}
+#prompterFeedback:not(:empty){display:block;padding:6px 12px}
+html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="light"] #studio #prompterMenu button:focus-visible{background:#e5edf8}
+@media(max-width:600px){#studio header{padding:14px 12px}#studio header>div:first-child{padding-right:48px}#prompterOptions{right:12px;top:12px}#prompterMenu{right:12px;top:54px}}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -247,11 +259,18 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.11.1</strong></p>
+    <p>Version <strong>V1.11.2</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
-<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small> <a id="draftBackup" hidden download="unsaved-edits.json">Download blocked edits</a></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button class="primary" id="open">↗ Open prompter</button> <button id="copyPrompter">Copy prompter link</button></div></header><section id="libraryView" class="workspace hidden">
+<main id="studio" inert hidden><header><div><h1>Rundown Studio</h1><small>Production control · Script & teleprompter</small><br><small id="syncStatus" role="status">Connecting…</small> <a id="draftBackup" hidden download="unsaved-edits.json">Download blocked edits</a></div><div><button id="homeBtn">⌂ Home</button> <button id="editBtn">Rundown</button> <button id="liveBtn">◉ Production</button> <button id="libraryBtn">▤ Rundown library</button> <button id="settings" aria-controls="settingsPanel">⚙ Settings</button> <button class="primary" id="prompterOptions" type="button" popovertarget="prompterMenu" aria-label="Prompter options" title="Prompter options">
+  <span class="prompterIcon" aria-hidden="true"></span>
+</button>
+<div id="prompterMenu" class="panel" popover="auto" role="group" aria-label="Prompter options">
+  <button id="open" type="button">Open popout</button>
+  <button id="copyPrompter" type="button">Copy link</button>
+  <small id="prompterFeedback" role="status"></small>
+</div></div></header><section id="libraryView" class="workspace hidden">
   <div class="hero">
     <div><h2>Rundown library</h2><p id="librarySummary" class="muted"></p></div>
     <div class="libraryActions">
@@ -1750,7 +1769,12 @@ if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$(
   url.searchParams.set('rundown',library.active);
   return url.href;
 }
+const prompterMenu = $('prompterMenu');
+prompterMenu.addEventListener('beforetoggle',event=>{
+  if (event.newState==='open') $('prompterFeedback').textContent='';
+});
 $('open').onclick=()=>{
+  prompterMenu.hidePopover();
   prompterWindow=window.open(prompterLink(),'rundown-prompter','width=1100,height=750');
   if(!prompterWindow)alert('Allow popups to open the prompter.');
 };
@@ -1758,9 +1782,9 @@ $('copyPrompter').onclick=async()=>{
   const link = prompterLink();
   try {
     await navigator.clipboard.writeText(link);
-    $('copyPrompter').textContent='Link copied';
-    setTimeout(()=>$('copyPrompter').textContent='Copy prompter link',2000);
+    $('prompterFeedback').textContent='Link copied';
   } catch {
+    prompterMenu.hidePopover();
     prompt('Copy this link for a signed-in prompter device',link);
   }
 };setupStatusColors();setupLibrary();render();setupWorkspace()}
