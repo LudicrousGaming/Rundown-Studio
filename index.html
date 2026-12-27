@@ -195,6 +195,10 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
 #reviewText .packageColumns>div{overflow-wrap:anywhere;white-space:pre-wrap}
 #removePackage{font-size:12px;margin-top:12px}
 #settingsPanel #followProduction{width:18px;height:18px;margin:0;accent-color:#3774df}
+#anchorReference{margin-bottom:12px}
+#anchorReference summary{cursor:pointer;font-weight:600}
+#anchorTags p{margin:8px 0;overflow-wrap:anywhere}
+#anchorTags code{display:inline-block;margin-right:10px}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -293,7 +297,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
     <p>Created by Ryan Ingram</p>
-    <p>Version <strong>V1.16.0</strong></p>
+    <p>Version <strong>V1.16.1</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -351,7 +355,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h3 id="reviewTitle"></h3>
     <div id="reviewText" class="script" tabindex="0" role="region" aria-label="Read-only script"></div>
   </section>
-</div><p class="muted">Actuals are recorded when you take the next story or end the show. The production clock runs continuously, even when you return to the editor.</p></section><div id="editView" class="hidden"><div class="toolbar"><input id="showName" type="text" placeholder="Show name"><label style="margin:0">Air time</label><input id="air" type="time" step="1"><label style="margin:0">Off air</label><input id="end" type="time" step="1"><button id="add" class="primary">+ Add story</button><button id="renumber">Renumber pages</button><button id="anchorSettings">Anchor names</button> <button id="saveTemplate" hidden>Save as template</button><span class="muted" id="saveStatus">Connecting…</span></div><section id="anchorPanel" class="panel hidden" style="margin:0 24px 14px"><h2 style="margin:0 0 8px;font-size:17px">Anchor assignments</h2><small>Use {ANCHOR}, {ANCHOR 1}, {ANCHOR 2}, etc. in scripts. Names update live without rewriting scripts. Leave a name blank to show the original cue.</small><div id="anchorRows"></div><button id="addAnchor" style="margin-top:10px">+ Add anchor slot</button></section><div class="stats"><div><small>Active stories</small><b id="count"></b></div><div><small>Estimated runtime</small><b id="runtime"></b></div><div><small>Actual / estimated runtime</small><b id="actualRuntime"></b></div><div><small>Over / under target</small><b id="variance"></b></div></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="rows"></tbody></table></div><dialog id="scriptDialog" aria-labelledby="editorTitle"></dialog>
+</div><p class="muted">Actuals are recorded when you take the next story or end the show. The production clock runs continuously, even when you return to the editor.</p></section><div id="editView" class="hidden"><div class="toolbar"><input id="showName" type="text" placeholder="Show name"><label style="margin:0">Air time</label><input id="air" type="time" step="1"><label style="margin:0">Off air</label><input id="end" type="time" step="1"><button id="add" class="primary">+ Add story</button><button id="renumber">Renumber pages</button><button id="anchorSettings">Anchor assignments</button> <button id="saveTemplate" hidden>Save as template</button><span class="muted" id="saveStatus">Connecting…</span></div><section id="anchorPanel" class="panel hidden" style="margin:0 24px 14px"><h2 style="margin:0 0 8px;font-size:17px">Anchor assignments</h2><small>Use {ANCHOR}, {ANCHOR 1}, {ANCHOR 2}, etc. in scripts. Names update live without rewriting scripts. Leave a name blank to show the original cue.</small><div id="anchorRows"></div><button id="addAnchor" style="margin-top:10px">+ Add anchor slot</button></section><div class="stats"><div><small>Active stories</small><b id="count"></b></div><div><small>Estimated runtime</small><b id="runtime"></b></div><div><small>Actual / estimated runtime</small><b id="actualRuntime"></b></div><div><small>Over / under target</small><b id="variance"></b></div></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="rows"></tbody></table></div><dialog id="scriptDialog" aria-labelledby="editorTitle"></dialog>
 <dialog id="historyDialog" class="panel" aria-labelledby="historyTitle">
   <div class="editorHeading">
     <h2 id="historyTitle">Script history</h2>
@@ -387,7 +391,12 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <button id="anchorTab" type="button">Anchor script</button>
   <button id="packageTab" type="button">Package script</button>
 </div>
-<div id="anchorPanelScript"><div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div>
+<div id="anchorPanelScript">
+<details id="anchorReference">
+  <summary>Anchor assignments</summary>
+  <div id="anchorTags"></div>
+</details>
+<div class="format"><button data-format="bold"><b>B</b></button><button data-format="italic"><i>I</i></button><button data-format="hiliteColor" data-value="#665315">Highlight</button><button data-cue="{}">{ } Speaker</button><button data-cue="[]">[ ] Production</button><button data-cue="()">( ) Direction</button><button id="clearFormat">Clear formatting</button></div><div id="script" class="script" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story script"></div><small id="words"></small></div>
 <section id="packagePanel" hidden>
   <div class="packageTools">
     <label>Package runtime <input id="packageRuntime" type="text" placeholder="0:00" required maxlength="6" pattern="[0-9]{1,3}:[0-5][0-9]" aria-label="Package runtime in minutes and seconds"></label>
@@ -458,14 +467,14 @@ function updateAccess(next) {
   account = next;
   if (!accessChanged) return;
   $('accountRole').textContent = account.role[0].toUpperCase()+account.role.slice(1);
-  for (const id of ['add','renumber','anchorSettings','homeNew','libNew']) $(id).hidden = !canProduce();
+  for (const id of ['add','renumber','homeNew','libNew']) $(id).hidden = !canProduce();
   for (const id of ['libNewFolder','libRestore','import','libBackup']) $(id).hidden = !isAdmin();
   $('localBackup').hidden = !isAdmin() || !legacyLibrary;
   $('templateSettings').hidden = $('saveTemplate').hidden = !isAdmin();
   for (const id of ['showName','air','end']) $(id).readOnly = !canProduce();
   $('liveStart').hidden = !canProduce();
   document.querySelector('.liveControls').hidden = !canProduce();
-  if (!canProduce()) $('anchorPanel').classList.add('hidden');
+  renderAnchors();
 }
 
 function assignees(story) {
@@ -1071,6 +1080,8 @@ function refreshEditor(old, sameShow) {
     render();
     return;
   }
+  if (!focus.closest('#anchorRows')) renderAnchors();
+  else renderAnchorTags();
   // Preserve the active editing surface and caret during unrelated updates.
   if (focus === $('script') && story && previous) {
     setEditorAccess(story);
@@ -1136,7 +1147,9 @@ function refreshEditor(old, sameShow) {
     const index = inputs.indexOf(focus);
     const anchor = state.anchors[Math.floor(index/2)];
     if (anchor) focus.oninput = () => {
+      if (!canProduce()) return;
       anchor[index%2 ? 'name' : 'cue'] = index%2 ? focus.value : focus.value.replace(/[{}]/g,'');
+      renderAnchorTags();
       sync();
     };
   }
@@ -1896,7 +1909,61 @@ function renderEditor(){let s=getStory();if(!s)closeEditor();$('editorTitle').te
     ? 'Anchor '+dur(sec)+' + package '+dur(runtime)+' = '+dur(sec+runtime)
     : 'Estimated reading time: '+dur(sec);
   $('applyDuration').textContent = s?.packageScript ? 'Use total as estimate' : 'Use reading time as estimate';
-  return sec+runtime}function renderAnchors(){const root=$('anchorRows');root.replaceChildren();state.anchors.forEach((a,i)=>{let row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';let cue=document.createElement('input');cue.type='text';cue.value=a.cue;cue.placeholder='Cue (e.g. ANCHOR 3)';cue.setAttribute('aria-label','Anchor cue '+(i+1));cue.oninput=()=>{a.cue=cue.value.replace(/[{}]/g,'');sync()};let name=document.createElement('input');name.type='text';name.value=a.name;name.placeholder='Assigned name';name.setAttribute('aria-label','Assigned anchor name '+(i+1));name.oninput=()=>{a.name=name.value;sync()};let remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{state.anchors.splice(i,1);sync();renderAnchors()};row.append(cue,name,remove);root.append(row)})}function render(){renderAnchors(); $('showName').value=state.name;$('air').value=state.air;$('end').value=state.end;renderRows();renderEditor()}
+  return sec+runtime}
+function renderAnchorTags() {
+  const list = $('anchorTags');
+  list.replaceChildren();
+  for (const {cue,name} of state.anchors) {
+    const key = cue.trim();
+    if (!key) continue;
+    const row = document.createElement('p');
+    const label = document.createElement('strong');
+    label.textContent = name.trim() || 'Unassigned';
+    row.append(label,document.createElement('br'));
+    for (const suffix of ['',':FIRST',':FULL']) {
+      const tag = document.createElement('code');
+      tag.textContent = '{'+key+suffix+'}';
+      row.append(tag);
+    }
+    list.append(row);
+  }
+  if (!list.children.length) list.textContent = 'No anchor slots yet.';
+}
+
+function renderAnchors() {
+  renderAnchorTags();
+  const root = $('anchorRows');
+  root.replaceChildren();
+  const editable = canProduce();
+  $('addAnchor').hidden = !editable;
+  state.anchors.forEach((anchor,index)=>{
+    const row = document.createElement('div');
+    row.className = 'appearanceRow';
+    row.style.marginTop = '8px';
+    for (const key of ['cue','name']) {
+      const input = document.createElement('input');
+      input.value = anchor[key];
+      input.placeholder = key === 'cue' ? 'Cue (e.g. ANCHOR 3)' : 'Assigned name';
+      input.setAttribute('aria-label','Anchor '+key+' '+(index+1));
+      input.readOnly = !editable;
+      input.oninput = () => {
+        if (!canProduce()) return;
+        anchor[key] = key === 'cue' ? input.value.replace(/[{}]/g,'') : input.value;
+        renderAnchorTags();
+        sync();
+      };
+      row.append(input);
+    }
+    if (editable) row.append(libButton('Remove',()=>{
+      if (!canProduce()) return;
+      state.anchors.splice(index,1);
+      sync();
+      renderAnchors();
+    }));
+    root.append(row);
+  });
+}
+function render(){renderAnchors(); $('showName').value=state.name;$('air').value=state.air;$('end').value=state.end;renderRows();renderEditor()}
 const defaultStatusColors = Object.freeze({
   'Not started': '#dc2626',
   'Writing': '#2563eb',
@@ -2201,7 +2268,7 @@ $('followStory').onclick = () => {
 $('homeBtn').onclick=()=>showView('home');$('editBtn').onclick=()=>showView('edit');$('liveBtn').onclick=()=>showView('live');$('homeNew').onclick=()=>{folderView=null;$('libSearch').value='';$('libNew').click()};$('homeLibrary').onclick=()=>showView('library');$('homeSearch').oninput=renderHome;$('liveStart').onclick=()=>{if(!active().length)return;if(active().some(s=>!ready(s))&&!confirm('Some stories are not production-ready. Start anyway?'))return;if(state.stories.some(s=>s.actual)&&!confirm('Start a new timing session and clear existing actuals?'))return;state.stories.forEach(s=>s.actual='');let now=Date.now();reviewId=null;state.production={running:true,started:now,ended:0,current:null,storyStart:now,completed:[],skipped:[]};takeStory(active()[0],now);renderLive()};$('liveTake').onclick=()=>{let p=session();if(!p.running)return;let n=upcoming()[0],now=Date.now();if(!n){endProduction(now);return}finishStory(now);takeStory(n,now);renderLive()};$('liveSkip').onclick=()=>{let n=upcoming()[0];if(n&&confirm('Skip '+n.page+' in this production session?')){session().skipped.push(n.id);sync();renderLive()}};$('liveEnd').onclick=()=>{if(session().running&&confirm('End the show and record the current actual?'))endProduction()};$('liveReset').onclick=()=>{if(!session().running&&confirm('Reset production session and clear all actuals?')){delete state.production;state.stories.forEach(s=>s.actual='');sync();renderLive()}};setInterval(()=>{if(view==='live')renderLive(true)},250);
 setInterval(checkPrompter,4000);showView('home')}
 let running=false,last=0,frame=0,carry=0,velocity=0,targetSpeed=0;function currentAnchor(){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38,items=[...$('pcontent').querySelectorAll('.pstory')],el=items.find(x=>x.getBoundingClientRect().bottom>top);return el?{id:el.dataset.id,offset:top-el.getBoundingClientRect().top,old:sc.scrollTop}: {old:sc.scrollTop}}function renderPrompt(){const {rows}=rundownTiming();let anchor=currentAnchor(),pc=$('pcontent');pc.replaceChildren();for(let s of active().filter(s=>!state.production?.running||!state.production.skipped.includes(s.id))){let section=document.createElement('section');section.className='pstory';section.dataset.id=s.id;let heading=document.createElement('div');heading.className='pheading';heading.textContent=s.page+' · '+s.slug;heading.hidden=!$('headings').checked;let body=document.createElement('div');body.className='pbody';body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value;body.innerHTML=styled(s,rows.get(s.id));section.append(heading,body);pc.append(section)}if(!active().length)pc.textContent='No active stories.';let target=[...pc.querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}else $('scroll').scrollTop=anchor.old||0}function updateSpeed(v){targetSpeed=Math.max(-300,Math.min(300,v));$('speed').value=Math.round(targetSpeed);$('speedReadout').textContent=(targetSpeed>0?'+':'')+Math.round(targetSpeed)+' px/s';}function setRunning(on){running=on;$('play').textContent=on?'⏸ Pause':'▶ Play';if(on&&!frame){last=0;frame=requestAnimationFrame(tick)}}function tick(t){frame=0;let dt=last?Math.min((t-last)/1000,.05):0;last=t;let goal=running?targetSpeed:0;velocity+=(goal-velocity)*(1-Math.exp(-dt/.18));if(Math.abs(velocity-goal)<.1)velocity=goal;let sc=$('scroll');carry+=velocity*dt;let pixels=Math.trunc(carry);if(pixels){let before=sc.scrollTop;sc.scrollTop+=pixels;carry-=pixels;if(sc.scrollTop===before)carry=0}if(running||Math.abs(velocity)>.1){frame=requestAnimationFrame(tick)}else{velocity=0;carry=0;last=0}}function toggle(){if(running){setRunning(false)}else{setRunning(true)}}function jump(d){let sc=$('scroll'),els=[...$('pcontent').querySelectorAll('.pstory')],top=sc.getBoundingClientRect().top+sc.clientHeight*.38;let e=d>0?els.find(x=>x.getBoundingClientRect().top>top+8):els.reverse().find(x=>x.getBoundingClientRect().top<top-8);if(e)sc.scrollTop+=e.getBoundingClientRect().top-top}
-if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$('prompt').classList.remove('hidden');$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('size').oninput=()=>{$('pcontent').style.fontSize=$('size').value+'px'};$('mirror').onchange=()=>{$('pcontent').style.transform=$('mirror').checked?'scaleX(-1)':''};$('headings').onchange=renderPrompt;const prefKey='rundown-prompter-display-v3',prefIds=['readCase','cueCase','readFont','readSpacing','readBold','size','mirror','headings'];let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{}}catch{}for(const id of prefIds){let el=$(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id]}}function applyDisplay(){let pc=$('pcontent');pc.style.fontSize=$('size').value+'px';pc.style.transform=$('mirror').checked?'scaleX(-1)':'';pc.style.setProperty('--reading-font',({system:'system-ui,sans-serif',arial:'Arial,sans-serif',mono:'monospace',serif:'Georgia,serif'})[$('readFont').value]||'system-ui,sans-serif');pc.style.setProperty('--reading-line-height',$('readSpacing').value||'1.4');pc.style.setProperty('--reading-weight',$('readBold').checked?'700':'400');for(const body of pc.querySelectorAll('.pbody')){body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value}for(const h of pc.querySelectorAll('.pheading'))h.hidden=!$('headings').checked}function saveDisplay(){let p={};for(const id of prefIds){let el=$(id);p[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}}for(const id of prefIds){$(id).oninput=()=>{const anchor=currentAnchor();applyDisplay();let target=[...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}saveDisplay()};$(id).onchange=$(id).oninput}applyDisplay();updateSpeed(Number($('speed').value));$('speed').oninput=()=>{updateSpeed(Number($('speed').value));if(targetSpeed||running)setRunning(true)};$('speed').onchange=$('speed').oninput;$('stopMotion').onclick=()=>{updateSpeed(0)};$('scroll').addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?$('scroll').clientHeight:1);if(!delta)return;let base=running?targetSpeed:0;let change=Math.sign(delta)*Math.min(65,Math.abs(delta)*.22);let next=base+change;if(Math.abs(next)<3)next=0;updateSpeed(next);setRunning(true)},{passive:false});const fitBar=()=>{$('scroll').style.top=document.querySelector('.pbar').offsetHeight+'px'};fitBar();if(window.ResizeObserver)new ResizeObserver(fitBar).observe(document.querySelector('.pbar'));window.addEventListener('resize',fitBar);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.target.matches('input,button,select'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowDown'){e.preventDefault();jump(1)}if(e.key==='ArrowUp'){e.preventDefault();jump(-1)}});$('pcontent').textContent='Connecting to the rundown…';if(window.opener)window.opener.postMessage({request:true},location.origin);}else{let tr=document.createElement('tr');for(let label of ['Controls',...fields.map(f=>f[1]),'Front Time','Back Time']){let th=document.createElement('th');th.textContent=label;tr.append(th)}$('thead').append(tr);$('anchorSettings').onclick=()=>$('anchorPanel').classList.toggle('hidden');$('addAnchor').onclick=()=>{let n=1;while(state.anchors.some(a=>a.cue.toUpperCase()==='ANCHOR '+n))n++;state.anchors.push({cue:'ANCHOR '+n,name:''});sync();renderAnchors()};$('showName').oninput=()=>{state.name=$('showName').value;sync()};for(let id of ['air','end'])$(id).onchange=()=>{state[id]=$(id).value;timing();sync()};$('add').onclick=()=>{let p=prompt('Page number (e.g. A3 or C1)', 'A'+(state.stories.filter(s=>/^A/i.test(s.page)).length+1));if(p===null)return;let s=make(p);state.stories.push(s);selected=s.id;sync();render()};$('renumber').onclick=()=>{if(state.stories.some(s=>s.locked)){alert('Unlock all stories before renumbering.');return}if(!confirm('Renumber stories within their existing letter blocks?'))return;let counts={};for(let s of state.stories){let b=(s.page.match(/^[A-Za-z]+/)||['A'])[0].toUpperCase();counts[b]=(counts[b]||0)+1;s.page=b+counts[b]}sync();render()};$('script').oninput=()=>{let s=getStory();if(canWrite(s)){s.script=safeHTML($('script').innerHTML);wordCount();sync()}};$('script').onpaste=e=>{e.preventDefault();if(!canWrite(getStory()))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};for(let b of document.querySelectorAll('[data-format],[data-cue],#clearFormat')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!canWrite(getStory()))return;$('script').focus();if(b.dataset.cue){let sel=window.getSelection(),t=sel.toString();document.execCommand('insertText',false,b.dataset.cue[0]+t+b.dataset.cue[1])}else document.execCommand(b.id==='clearFormat'?'removeFormat':b.dataset.format,false,b.dataset.value||null);$('script').dispatchEvent(new Event('input'))}}$('wpm').oninput=wordCount;$('applyDuration').onclick=()=>{let s=getStory();if(canWrite(s)){s.est=dur(wordCount());sync();renderRows()}};function prompterLink() {
+if(isPrompt){$('syncLoading').hidden=true;$('studio').classList.add('hidden');$('prompt').classList.remove('hidden');$('play').onclick=toggle;$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('size').oninput=()=>{$('pcontent').style.fontSize=$('size').value+'px'};$('mirror').onchange=()=>{$('pcontent').style.transform=$('mirror').checked?'scaleX(-1)':''};$('headings').onchange=renderPrompt;const prefKey='rundown-prompter-display-v3',prefIds=['readCase','cueCase','readFont','readSpacing','readBold','size','mirror','headings'];let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{}}catch{}for(const id of prefIds){let el=$(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id]}}function applyDisplay(){let pc=$('pcontent');pc.style.fontSize=$('size').value+'px';pc.style.transform=$('mirror').checked?'scaleX(-1)':'';pc.style.setProperty('--reading-font',({system:'system-ui,sans-serif',arial:'Arial,sans-serif',mono:'monospace',serif:'Georgia,serif'})[$('readFont').value]||'system-ui,sans-serif');pc.style.setProperty('--reading-line-height',$('readSpacing').value||'1.4');pc.style.setProperty('--reading-weight',$('readBold').checked?'700':'400');for(const body of pc.querySelectorAll('.pbody')){body.dataset.case=$('readCase').value;body.dataset.cueCase=$('cueCase').value}for(const h of pc.querySelectorAll('.pheading'))h.hidden=!$('headings').checked}function saveDisplay(){let p={};for(const id of prefIds){let el=$(id);p[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}}for(const id of prefIds){$(id).oninput=()=>{const anchor=currentAnchor();applyDisplay();let target=[...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===anchor.id);if(target){let sc=$('scroll'),top=sc.getBoundingClientRect().top+sc.clientHeight*.38;sc.scrollTop+=target.getBoundingClientRect().top+anchor.offset-top}saveDisplay()};$(id).onchange=$(id).oninput}applyDisplay();updateSpeed(Number($('speed').value));$('speed').oninput=()=>{updateSpeed(Number($('speed').value));if(targetSpeed||running)setRunning(true)};$('speed').onchange=$('speed').oninput;$('stopMotion').onclick=()=>{updateSpeed(0)};$('scroll').addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?$('scroll').clientHeight:1);if(!delta)return;let base=running?targetSpeed:0;let change=Math.sign(delta)*Math.min(65,Math.abs(delta)*.22);let next=base+change;if(Math.abs(next)<3)next=0;updateSpeed(next);setRunning(true)},{passive:false});const fitBar=()=>{$('scroll').style.top=document.querySelector('.pbar').offsetHeight+'px'};fitBar();if(window.ResizeObserver)new ResizeObserver(fitBar).observe(document.querySelector('.pbar'));window.addEventListener('resize',fitBar);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.target.matches('input,button,select'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowDown'){e.preventDefault();jump(1)}if(e.key==='ArrowUp'){e.preventDefault();jump(-1)}});$('pcontent').textContent='Connecting to the rundown…';if(window.opener)window.opener.postMessage({request:true},location.origin);}else{let tr=document.createElement('tr');for(let label of ['Controls',...fields.map(f=>f[1]),'Front Time','Back Time']){let th=document.createElement('th');th.textContent=label;tr.append(th)}$('thead').append(tr);$('anchorSettings').onclick=()=>$('anchorPanel').classList.toggle('hidden');$('addAnchor').onclick=()=>{if(!canProduce())return;let n=1;while(state.anchors.some(a=>a.cue.toUpperCase()==='ANCHOR '+n))n++;state.anchors.push({cue:'ANCHOR '+n,name:''});sync();renderAnchors()};$('showName').oninput=()=>{state.name=$('showName').value;sync()};for(let id of ['air','end'])$(id).onchange=()=>{state[id]=$(id).value;timing();sync()};$('add').onclick=()=>{let p=prompt('Page number (e.g. A3 or C1)', 'A'+(state.stories.filter(s=>/^A/i.test(s.page)).length+1));if(p===null)return;let s=make(p);state.stories.push(s);selected=s.id;sync();render()};$('renumber').onclick=()=>{if(state.stories.some(s=>s.locked)){alert('Unlock all stories before renumbering.');return}if(!confirm('Renumber stories within their existing letter blocks?'))return;let counts={};for(let s of state.stories){let b=(s.page.match(/^[A-Za-z]+/)||['A'])[0].toUpperCase();counts[b]=(counts[b]||0)+1;s.page=b+counts[b]}sync();render()};$('script').oninput=()=>{let s=getStory();if(canWrite(s)){s.script=safeHTML($('script').innerHTML);wordCount();sync()}};$('script').onpaste=e=>{e.preventDefault();if(!canWrite(getStory()))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};for(let b of document.querySelectorAll('[data-format],[data-cue],#clearFormat')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!canWrite(getStory()))return;$('script').focus();if(b.dataset.cue){let sel=window.getSelection(),t=sel.toString();document.execCommand('insertText',false,b.dataset.cue[0]+t+b.dataset.cue[1])}else document.execCommand(b.id==='clearFormat'?'removeFormat':b.dataset.format,false,b.dataset.value||null);$('script').dispatchEvent(new Event('input'))}}$('wpm').oninput=wordCount;$('applyDuration').onclick=()=>{let s=getStory();if(canWrite(s)){s.est=dur(wordCount());sync();renderRows()}};function prompterLink() {
   const url = new URL('/',location.origin);
   url.searchParams.set('prompter','1');
   url.searchParams.set('rundown',library.active);
