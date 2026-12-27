@@ -194,6 +194,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
 .packageLineActions button{padding:4px 8px}
 #reviewText .packageColumns>div{overflow-wrap:anywhere;white-space:pre-wrap}
 #removePackage{font-size:12px;margin-top:12px}
+#settingsPanel #followProduction{width:18px;height:18px;margin:0;accent-color:#3774df}
 </style></head><body><main id="settingsPanel" class="hidden">
   <button id="returnStudio">← Back to studio</button>
   <div class="libtop">
@@ -204,6 +205,14 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h2>Appearance</h2>
     <div class="appearanceRow"><label for="themeChoice">Appearance</label><select id="themeChoice"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select><small id="themeStatus" aria-live="polite"></small></div>
     <p>Saved on this browser. The teleprompter always uses a black background.</p>
+  </section>
+  <section class="panel">
+    <h2>Teleprompter</h2>
+    <div class="appearanceRow">
+      <input id="followProduction" type="checkbox" checked aria-describedby="followProductionHelp">
+      <label for="followProduction">Move with Production Take Next</label>
+    </div>
+    <p id="followProductionHelp">On this browser, jump to the on-air story when Production advances. Turn off to let the operator control the reading position while scripts keep syncing.</p>
   </section>
   <section class="panel">
     <div class="preferenceHeading">
@@ -283,7 +292,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <section class="panel" style="max-width:640px;margin:20px auto;line-height:1.6">
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
-    <p>Version <strong>V1.15.0</strong></p>
+    <p>Version <strong>V1.15.1</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -386,7 +395,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
   <div class="packageColumns"><strong>Video</strong><strong>Audio</strong></div>
   <div id="packageLines"></div>
   <button id="removePackage" type="button">Remove package script</button>
-</section></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue production">[Shot]</span> Use a column name to show this story’s value in the prompter and Production review. Blank fields keep the original cue.</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><button id="submitReview" hidden>Send for review</button><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
+</section></div><aside class="panel"><h2>Script settings</h2><label>Reading speed (words/min)</label><input id="wpm" type="number" min="60" max="300" value="150" style="width:100%;padding:8px"><p id="readtime" class="muted"></p><button id="applyDuration">Use reading time as estimate</button><hr style="border:0;border-top:1px solid #303b4c"><p><span class="cue speaker">{ANCHOR}</span> Speaker</p><p><span class="cue production">[TAKE VO]</span> Production cue</p><p><span class="cue production">[Shot]</span> Use a column name to show this story’s value in the prompter and Production review. Blank fields keep the original cue.</p><p><span class="cue direction">(pause)</span> Delivery direction</p><small>Paired symbols are automatically styled in the prompter. Floating a story excludes it from timing and the prompter without deleting it.</small><hr><h2>Production workflow</h2><label for="storyStatus">Story status</label><select id="storyStatus" style="width:100%"></select><p id="storyReadiness" role="status"></p><button id="submitReview" hidden>Send for review</button><div id="storyChecks"></div><label for="workflowNotes">Producer notes</label><textarea id="workflowNotes" rows="3" style="width:100%" placeholder="Internal notes…"></textarea></aside></section></div></main><main id="prompt" class="prompter hidden"><div class="pbar"><button id="play">▶ Play</button><button id="prev">↑ Story</button><button id="next">↓ Story</button><label title="Wheel down to accelerate forward; wheel up to slow down or reverse">Speed <input id="speed" type="range" min="-300" max="300" step="1" value="55"><output id="speedReadout">+55 px/s</output></label><button id="stopMotion" title="Smoothly stop scrolling">Stop</button><label>Size <input id="size" type="range" min="24" max="110" value="54"></label><label><input id="mirror" type="checkbox"> Mirror</label><label><input id="followProductionBar" type="checkbox" checked title="Move with Production Take Next"> Follow production</label><label><input id="headings" type="checkbox" checked> Slugs</label><label>Read text <select id="readCase"><option value="upper">UPPERCASE</option><option value="original">As written</option><option value="lower">lowercase</option></select></label><label>Cues <select id="cueCase"><option value="original">As written</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Font <select id="readFont"><option value="system">System sans</option><option value="arial">Arial</option><option value="mono">Monospace</option><option value="serif">Serif</option></select></label><label>Spacing <select id="readSpacing"><option value="1.2">Compact</option><option value="1.4">Normal</option><option value="1.7">Wide</option><option value="2">Extra wide</option></select></label><label><input id="readBold" type="checkbox"> Bold text</label><button id="full">Fullscreen</button><small id="connection">Connecting…</small></div><div class="marker">▶</div><div id="scroll" class="scroll"><div id="pcontent" class="pcontent"></div></div></main><dialog id="newRundown" class="panel templateDialog" aria-labelledby="newRundownTitle">
   <form id="newRundownForm">
     <h2 id="newRundownTitle">New rundown</h2>
     <label>Rundown name<input id="newRundownName" required maxlength="100" value="Untitled newscast"></label>
@@ -968,13 +977,31 @@ function sync() {
     prompterWindow.postMessage({rundown:library.active,show:state},location.origin);
   }
 }
+const followProductionKey = 'rundown-prompter-follow-production-v1';
+const followControls = [$('followProduction'),$('followProductionBar')];
+function setFollowProduction(enabled) {
+  for (const control of followControls) control.checked = enabled;
+}
+try {
+  setFollowProduction(localStorage.getItem(followProductionKey) !== 'off');
+} catch {}
+for (const control of followControls) {
+  control.onchange = () => {
+    setFollowProduction(control.checked);
+    try { localStorage.setItem(followProductionKey,control.checked ? 'on' : 'off'); } catch {}
+  };
+}
+window.addEventListener('storage',event=>{
+  if (event.key === followProductionKey || event.key === null) setFollowProduction(event.newValue !== 'off');
+});
+
 function receive(message) {
   if (!isPrompt || !message?.show || message.rundown !== library.active) return;
   const before = state.production?.current;
   state = message.show;
   renderPrompt();
   const current = state.production?.current;
-  if (current && before !== current) {
+  if (current && before !== current && $('followProductionBar').checked) {
     const el = [...$('pcontent').querySelectorAll('.pstory')].find(x=>x.dataset.id===current);
     if (el) {
       const sc = $('scroll');
