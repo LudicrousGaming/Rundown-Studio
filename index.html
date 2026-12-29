@@ -299,7 +299,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
     <p>Created by Ryan Ingram</p>
-    <p>Version <strong>V1.16.2</strong></p>
+    <p>Version <strong>V1.16.3</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -494,7 +494,7 @@ function writerLabel(member) {
   return duplicate || !member.displayName ? name+' · '+member.id.slice(-6) : name;
 }
 
-function chooseWriters(story) {
+async function chooseWriters(story) {
   if (!canEdit() || story.locked) return;
   if ($('rowMenu').open) $('rowMenu').close();
   const dialog = $('writerPicker');
@@ -507,9 +507,29 @@ function chooseWriters(story) {
   $('writerMessage').textContent = '';
   list.replaceChildren();
   const count = () => {
-    $('writerCount').textContent = selectedIds.size+' selected';
+    $('writerCount').textContent = [...selectedIds].filter(id=>active.has(id)).length+' selected';
   };
-  for (const member of account.members) {
+  const save = $('saveWriters');
+  save.disabled = true;
+  $('cancelWriters').onclick = () => dialog.close();
+  $('writerMessage').textContent = 'Checking active accounts…';
+  dialog.showModal();
+  const request = new AbortController();
+  dialog.addEventListener('close',()=>request.abort(),{once:true});
+  let writers;
+  try {
+    const response = await fetch('/.netlify/functions/workspace?writers', {signal:request.signal,cache:'no-store'});
+    if (!response.ok) throw new Error();
+    ({writers} = await response.json());
+    if (request.signal.aborted || !dialog.open) return;
+  } catch {
+    if (!request.signal.aborted) $('writerMessage').textContent = 'Could not check accounts. Close and try again.';
+    return;
+  }
+  $('writerMessage').textContent = '';
+  save.disabled = false;
+  const active = new Set(writers.map(member=>member.id));
+  for (const member of writers) {
     const label = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -526,14 +546,13 @@ function chooseWriters(story) {
     const search = $('writerSearch').value.trim().toLowerCase();
     for (const label of list.children) label.hidden = !label.textContent.toLowerCase().includes(search);
   };
-  $('cancelWriters').onclick = () => dialog.close();
-  $('saveWriters').onclick = () => {
+  save.onclick = () => {
     const current = state.stories.find(item=>item.id===story.id);
     if (!canEdit() || library.active!==showId || !current || current.locked || !sameAssignments(story,current)) {
       $('writerMessage').textContent = 'This story or its assignments changed. Close and reopen the writer list.';
       return;
     }
-    const ids = account.members.filter(member=>selectedIds.has(member.id)).map(member=>member.id);
+    const ids = [...selectedIds].filter(id=>active.has(id) || assignees(current).includes(id));
     if (ids.length !== selectedIds.size) {
       $('writerMessage').textContent = 'The writer list changed. Close and reopen it.';
       return;
@@ -547,7 +566,6 @@ function chooseWriters(story) {
     $('r-'+current.id)?.querySelector('.assignWriters')?.focus({preventScroll:true});
   };
   count();
-  dialog.showModal();
   $('writerSearch').focus();
 }
 
