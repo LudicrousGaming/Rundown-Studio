@@ -9,7 +9,7 @@ function element(tag='div') {
   return {tag,children:[],style:{setProperty(k,v){this[k]=v}},dataset:{},classList:{toggle(){},add(){}},setAttribute(key,value){this[key]=value},
     append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
     closest(){return this},querySelector(tag){return this.children.find(c=>c.tag===tag)},
-    focus(){},showModal(){this.open=true},close(){this.open=false},
+    focus(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false},
     offsetWidth:260,offsetHeight:310,getBoundingClientRect(){return {top:10,left:10}}};
 }
 const nodes = new Map();
@@ -26,8 +26,8 @@ const account={id:'a',role:'admin',members:[{id:'a',displayName:'Alex'},{id:'b',
 const state={stories:[story]};
 const library={active:'show'};
 let opened;
-const controls = new Function('$','document','window','localStorage','account','state','library','canEdit','canProduce','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor','selectStory',code+';return {renderRows,openRowMenu}')(
-  $,{createElement:element,createTextNode:text=>({textContent:text})},{innerWidth:800,innerHeight:600},storage,account,state,library,
+const controls = new Function('fetch','$','document','window','localStorage','account','state','library','canEdit','canProduce','canWrite','libButton','addDragHandle','workflow','fields','selected','timing','sync','renderEditor','selectStory',code+';return {renderRows,openRowMenu}')(
+  async()=>({ok:true,json:async()=>({writers:account.members})}),$,{createElement:element,createTextNode:text=>({textContent:text})},{innerWidth:800,innerHeight:600},storage,account,state,library,
   ()=>account.role!=='student',()=>['producer','admin'].includes(account.role),s=>!s.locked && account.role!=='student',
   (text,fn)=>({...element('button'),textContent:text,onclick:fn}),
   parent=>parent.append({...element('button'),textContent:'⠿'}),()=>({status:'Writing'}),[['page','Page',75],['slug','Story Slug',190]],null,()=>{},()=>{},()=>{},id=>opened=id
@@ -45,7 +45,7 @@ line.onclick();
 assert.equal(opened,'a');
 assert.equal(row().children[2].children[1].value,'Open');
 assert.equal(actions().at(-1).children[0].textContent,'Alex');
-actions().at(-1).children[0].onclick();
+await actions().at(-1).children[0].onclick();
 const choices = $('writerList').children;
 assert.equal(choices[0].children[0].checked,true);
 assert.match(choices[1].children[1].textContent,/Unnamed writer/);
@@ -53,7 +53,7 @@ choices[1].children[0].checked=true;
 choices[1].children[0].onchange();
 $('cancelWriters').onclick();
 assert.equal(story.assigneeId,'a');
-actions().at(-1).children[0].onclick();
+await actions().at(-1).children[0].onclick();
 const second = $('writerList').children[1].children[0];
 second.checked=true;
 second.onchange();

@@ -1,5 +1,5 @@
 import { getDatabase } from '@netlify/database';
-import { getUser, verifyRequestOrigin } from '@netlify/identity';
+import { admin, getUser, verifyRequestOrigin } from '@netlify/identity';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const json = (data, status = 200) => Response.json(data, { status, headers });
@@ -107,7 +107,19 @@ function maySubmitForReview(before,after) {
   return sameExcept(initial,after,new Set(['status']));
 }
 
-function permitted(before, after, member, members) {
+async function activeWriters(members) {
+  const active = new Set();
+  for (let page = 1; ; page++) {
+    const users = await admin.listUsers({page,perPage:100});
+    if (!users.length) break;
+    const size = active.size;
+    for (const user of users) active.add(user.id);
+    if (active.size === size) throw new Error('Repeated Identity page');
+  }
+  return members.filter(member=>active.has(member.id));
+}
+
+function permitted(before, after, member, members, additions) {
   const level = roleOrder.indexOf(member.role);
   const editor = level >= roleOrder.indexOf('editor');
   const producer = level >= roleOrder.indexOf('producer');
@@ -127,7 +139,11 @@ function permitted(before, after, member, members) {
     for (const story of show.data.stories) {
       const previous = old?.data.stories.find(s=>s.id===story.id);
       const assigned = assignees(story);
-      if (!equal(assigned,assignees(previous)) && assigned.some(id=>!eligibleWriters.has(id))) return false;
+      for (const id of assigned) {
+        if (assignees(previous).includes(id)) continue;
+        if (!eligibleWriters.has(id)) return false;
+        additions.add(id);
+      }
       if (equal(previous,story) || producer) continue;
       if (!previous) return false;
       if (editor) {
@@ -206,6 +222,14 @@ export default async function workspace(request) {
   const access = {...member,members:role==='student'?[]:row.members};
   const current = {revision:row.revision,library:{templates:[],...row.library},access};
   if (request.method === 'GET') {
+    if (params.has('writers')) {
+      if (role === 'student') return json({error:'Editor access required'},403);
+      try {
+        return json({writers:await activeWriters(row.members ?? [])});
+      } catch {
+        return json({error:'Identity unavailable'},503);
+      }
+    }
     if (!params.has('history')) return json(current);
     const rundown = params.get('rundown');
     const story = params.get('history');
@@ -230,7 +254,18 @@ export default async function workspace(request) {
   if (body.revision !== row.revision) return json(current,409);
   if (!validLibrary(body.library)) return json({error:'Invalid rundown data'},400);
   if (row.library.templates && body.library.templates === undefined) body.library.templates = row.library.templates;
-  if (!permitted(row.library,body.library,member,row.members)) return json({...current,error:'Story access changed'},403);
+  const additions = new Set();
+  if (!permitted(row.library,body.library,member,row.members,additions)) return json({...current,error:'Story access changed'},403);
+  if (additions.size) {
+    let writers;
+    try {
+      writers = await activeWriters(row.members ?? []);
+    } catch {
+      return json({error:'Identity unavailable'},503);
+    }
+    const active = new Set(writers.map(writer=>writer.id));
+    if ([...additions].some(id=>!active.has(id))) return json({...current,error:'Writer removed'},403);
+  }
   const [result] = await db.sql`
     UPDATE studio_workspace
     SET library = ${JSON.stringify(body.library)}::jsonb, revision = revision + 1,

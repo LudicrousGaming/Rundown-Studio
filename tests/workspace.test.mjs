@@ -38,8 +38,10 @@ const db = {
     return values[0] === record.revision ? [] : [{...record,members}];
   }
 };
-const handler = new Function('getDatabase','getUser','verifyRequestOrigin',source.replace('export default async function workspace','return async function workspace'))(
-  ()=>db,()=>account,()=>{originVerified=true}
+let removed = null;
+const identity = {listUsers:async ({page})=>page===1 ? members.filter(m=>m.id!==removed) : []};
+const handler = new Function('admin','getDatabase','getUser','verifyRequestOrigin',source.replace('export default async function workspace','return async function workspace'))(
+  identity,()=>db,()=>account,()=>{originVerified=true}
 );
 const url = 'https://example.test/.netlify/functions/workspace';
 const get = (query='') => handler(new Request(url+query));
@@ -259,3 +261,10 @@ assert.deepEqual(record,beforeCheck);
 account = null;
 assert.equal((await get('?prompter=show')).status,401);
 assert.equal((await report('show')).status,401);
+
+await tier('desk',['editor']);
+removed = 'writer';
+const activeRoster = await (await get('?writers')).json();
+assert.equal(activeRoster.writers.some(m=>m.id===removed),false);
+await attempt((data,s)=>{s.assigneeIds=[removed]},403);
+await attempt((data,s)=>{s.slug='Keep past credits'},200);
