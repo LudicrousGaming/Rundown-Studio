@@ -176,6 +176,8 @@ html[data-theme="light"] .templateDialog,html[data-theme="light"] .templateDialo
 #prompterFeedback:not(:empty){display:block;padding:6px 12px}
 html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="light"] #studio #prompterMenu button:focus-visible{background:#e5edf8}
 @media(max-width:600px){#studio header{padding:14px 12px}}
+#myStories section+section{margin-top:24px}
+#myStories h3{margin:0 0 10px;overflow-wrap:anywhere}
 #myStories article{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 #myStories strong{flex:1 1 240px}
 #myStories p{width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -297,7 +299,7 @@ html[data-theme="light"] #studio #prompterMenu button:hover,html[data-theme="lig
     <h1>About Rundown Studio</h1>
     <p>Rundown Studio helps newsroom teams plan newscasts, write teleprompter scripts, and track story timing during live production.</p>
     <p>Created by Ryan Ingram</p>
-    <p>Version <strong>V1.16.1</strong></p>
+    <p>Version <strong>V1.16.2</strong></p>
   </section>
 </main>
 <div id="syncLoading" role="status" style="padding:24px">Connecting to the shared library…</div>
@@ -666,12 +668,18 @@ function renderMyStories() {
   const list = $('myStories');
   list.replaceChildren();
   for (const rundown of library.rundowns) {
-    for (const story of rundown.data.stories) {
-      if (!account.id || !assignees(story).includes(account.id)) continue;
+    const assigned = rundown.data.stories.filter(story=>account.id && assignees(story).includes(account.id));
+    if (!assigned.length) continue;
+    const group = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = (rundown.data.name || 'Untitled rundown') + ' · ' +
+      assigned.length + (assigned.length === 1 ? ' assignment' : ' assignments');
+    group.append(heading);
+    for (const story of assigned) {
       const row = document.createElement('article');
       row.className = 'panel';
       const title = document.createElement('strong');
-      title.textContent = (rundown.data.name || 'Untitled rundown') + ' · ' + story.page + ' · ' + story.slug;
+      title.textContent = story.page + ' · ' + story.slug;
       const open = libButton(canWrite(story) ? 'Edit script' : 'Read script', () => {
         activateRundown(rundown.id);
         if (library.active !== rundown.id) return;
@@ -685,8 +693,9 @@ function renderMyStories() {
         detail.textContent = (story.locked ? 'Locked · ' : '') + (notes || 'Read only');
         row.append(detail);
       }
-      list.append(row);
+      group.append(row);
     }
+    list.append(group);
   }
   if (!list.children.length) list.textContent = 'No stories assigned to you yet.';
 }
